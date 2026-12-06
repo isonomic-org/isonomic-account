@@ -86,7 +86,11 @@ Two kinds of key never mix:
 - **Signing keys** sign grants and data. They have no power over the log.
 - **Rotation keys** change the log. Each is committed in advance by
   fingerprint, with a role: `device` or `recovery`. Each is used once and
-  then destroyed.
+  then destroyed. Used once means it signs exactly one log entry. Alongside
+  that entry it may also sign exactly one chain statement, which reports
+  that entry to an account on a chain
+  (`docs/architecture/isonomic-id-v2-chain.md`). It signs nothing else.
+  This library neither makes nor checks chain statements.
 
 Rules a log must pass:
 

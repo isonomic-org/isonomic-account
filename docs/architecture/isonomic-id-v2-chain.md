@@ -33,8 +33,10 @@ signing key never changes keys, on the account as in the log:
   a log entry, the rotation key that signs the entry also signs one
   *key-change statement*, and is then destroyed. The statement names Base,
   the account, the entry's position and digest, the signers after the
-  entry, and the fingerprints and roles the entry commits to. It is made
-  with no network. Anyone submits it later and pays.
+  entry, and the fingerprints and roles the entry commits to. One signed
+  by a recovery rotation key may also name new account code, which is the
+  only way to upgrade. It is made with no network. Anyone submits it later
+  and pays.
 - **What the account checks.** The key that signed the statement has a
   fingerprint the account holds (a SHA-256 it can recompute), and its
   signature is good. A device rotation key must raise the position by one
@@ -44,10 +46,13 @@ signing key never changes keys, on the account as in the log:
   before F2 forbids it in the log. The account then replaces its
   signers and commitments and writes the anchor. The key that signed is not
   accepted again (spec rule 3).
-- **A second signature by a rotation key.** The spec says a rotation key is
-  used once. Here it signs its one entry and the statement for that entry,
-  in one act. The log format does not change, but this reading of "used
-  once" needs approval with section 9 of the main document.
+- **Exactly one statement per rotation key.** The spec's "used once" is
+  one log entry and, alongside it, exactly one chain statement (approved;
+  main document, section 9). So a key signs the statement for the entry it
+  signs and no other, and never one per chain: a second chain gets its key
+  state by copy (main document, section 6). A kit that derives a used key
+  again may sign only that entry's statement, and only if none was made.
+  The log format does not change.
 - **Limit of first setup.** The chain honours the first entry until told
   otherwise. So in an account nobody set up, a first signing key the log has
   removed can still sign, and the first entry's rotation keys still rule.

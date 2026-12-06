@@ -156,7 +156,7 @@ two kinds of thing: accounts and credentials. An Isonomic ID fits both.
 2. **As a device.** The wallet makes a key in its own secure hardware. An
    existing device, or the recovery kit, appends one log entry that adds it.
    The wallet is now a device of that ID, equal to any other, and can sign
-   grants and present the ID. This is the same act as adding a second laptop.
+   grants and present the ID, like a second laptop.
 3. **As a credential.** The wallet stores the ID, the log (a few kilobytes)
    and its device key, as it stores a government credential and its holder
    key. A verifier checks a presentation against the log, offline, with this
@@ -247,8 +247,7 @@ device:
   offer its own backup as a convenience, never as the only way back.
 - **A rebrand changes the label, not the protocol.** `did:iso`, the framing
   string `isonomic-id/v1/` and the binding text are protocol constants. A
-  maker that changes any of them has made a different, incompatible
-  identity system.
+  maker that changes any of them has made a different identity system.
 - **Conformance is testable.** `vectors/v1/vectors.txt` is the test a
   maker's build must pass: same bytes, same IDs, same decisions.
 
@@ -261,7 +260,7 @@ review ranks as the first gap.
 
 ## 8. The chain side
 
-The detail is in `isonomic-id-v2-chain.md`. All of it assumes the key-log
+The detail is in `isonomic-id-v2-chain.md`. It assumes the key-log
 rules hold as the spec states them, so F1 comes first (section 10). In short:
 
 - **Step 1, on Base, version 1 formats.** The chain cannot check a log. An
@@ -271,10 +270,10 @@ rules hold as the spec states them, so F1 comes first (section 10). In short:
 - **Signing keys cannot change keys, on the account either.** A signer
   signs for the account and nothing more. Signers, commitments and the
   anchor change only by a statement that the rotation key signing a log
-  entry also signs. A device rotation key may only move the anchor forward
-  and cannot touch recovery commitments; a recovery rotation key may
-  replace anything. An anchor is such a statement, not a proof. A newcomer
-  accepts a log only up to it.
+  entry also signs, one per key (section 9). A device rotation key may
+  only move the anchor forward and cannot touch recovery commitments; a
+  recovery rotation key may replace anything. An anchor is such a
+  statement, not a proof. A newcomer accepts a log only up to it.
 - **What step 1 leaves open.** A thief with an unlocked device holds its
   unused rotation key, as in the log, and can anchor a forged head with it
   until the kit replaces that. In an account nobody set up, a first signing
@@ -305,9 +304,10 @@ be able to extend a version 1 log, so no ID is reissued.
 | F4 | A deterministic encoding for version 2 entries | A contract can decode them at a known cost (step 2). Version 1 entries stay "bytes as received". |
 | F5 | A binding scheme for the ID account whose check is address arithmetic | Section 8. Bindings are pluggable, so this is additive; listed here because it reads the proof field differently. |
 
-Step 1 changes no format, but a rotation key signs one chain statement
-beside its one log entry. Whether that fits the spec's "used once" needs
-the same approval.
+**Approved by Omar: "used once".** A rotation key signs exactly one log
+entry, and alongside it may sign exactly one chain statement (section 8).
+It signs nothing else. `docs/spec.md` now says so. No format changes. F2
+enforces the same rule in the log. In step 2 statements end.
 
 One naming question for the same review: `did:iso` may be read as belonging
 to a standards body with that short name. Changing the prefix is an ID-rule
