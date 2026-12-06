@@ -28,7 +28,7 @@ Hardware makers and wallets are described by role, not by name.
    untouched. This narrows the forged-branch gap the spec states. It does
    not close it: section 8 says what is left.
 4. **In version 2, let the chain verify the log itself** (step 2), so the
-   anchor and the ID account's owners follow the log instead of being
+   anchor and the ID account's keys follow the log instead of being
    managed beside it.
 5. **Never put a chain, a chip or a vendor inside the ID.** That is what
    keeps it movable from Base to Isonomic's own Layer 2, and from one device
@@ -83,21 +83,21 @@ separate matter and uses the publisher's own ID.
   log head.
 - **C. Hybrid.** B, plus: the account's address follows from the ID, the
   same on every EVM chain, and from version 2 the chain verifies log entries
-  and the account takes its owners from the log.
+  and the account takes its keys from the log.
 
 | Question | A | B | C |
 | --- | --- | --- | --- |
 | Create, add a device, recover with no network and no fee | Create only (spike tests 2–4 fail) | Yes | Yes |
 | A second verifier needs nothing but bytes | No: needs a chain read (test 5) | Yes | Yes |
 | Agents and apps made by the thousand, free | No: one deployment or stored record each | Yes | Yes; an account is deployed only when used |
-| Everyday signing key cannot change keys | No, owner keys do both (test 8) | Yes | Yes |
+| Everyday signing key cannot change keys | No, owner keys do both (test 8) | Yes | Yes, in the log and on the ID account (section 8) |
 | Newcomer cannot be shown a forged branch | Only on chains already updated (test 7) | Narrowed, not closed (section 8, step 1) | Step 1 as B. Step 2: one public branch per ID |
 | Usable by any Ethereum app as an account | Yes, natively | Only if the person sets an account up and binds it | Yes at a known address; Ed25519-only IDs need section 8's extra step |
 | Same identity on a second chain | Address can match; key state is one copy per chain, synced by hand | ID is chain-free; account is per chain | ID is chain-free; address matches; key state is per chain in step 1, from the log in step 2 |
 | Survives a new account version | No: the name is the factory and code (test 10) | Yes, the account is replaceable | Yes, behind a fixed proxy (section 5) |
-| Chain enforces the right owners | Yes, by definition | No: account owners are managed beside the log | Step 1 no, step 2 yes |
+| Chain enforces the right keys | Yes, by definition | No: the account's keys are managed beside the log | Step 1 no, step 2 yes |
 | New on-chain code to audit | Account | Registry | Registry, account, and in step 2 a log verifier |
-| Frozen-format change | Replaces the ID rule | None | None for step 1; section 9 for step 2 |
+| Frozen-format change | Replaces the ID rule | None | Step 1: none, with the note in section 9. Step 2: section 9 |
 
 A variant of A that signs key changes offline and replays them later passes
 tests 2–5, and the spike's own note on it is "a key log by another name". It
@@ -143,7 +143,7 @@ Isonomic ID *usable as* one:
   read, and check it by recomputing the address.
 - The account answers the standard contract-signature check, so "sign in
   with Ethereum" and typed-data signatures work unchanged, once the account
-  has an owner key a chain can check (section 8).
+  has a signer a chain can check (section 8).
 
 ## 5. Question 2: how a Layer 2 wallet holds an Isonomic ID
 
@@ -151,8 +151,8 @@ A wallet that already holds several IDs, a government ID among them, holds
 two kinds of thing: accounts and credentials. An Isonomic ID fits both.
 
 1. **As an account.** The wallet adds the ID account's address like any other
-   smart account. It can sign for it once its own key is an owner, which is
-   way 2 below.
+   smart account. It can sign for it once its own key is a signer of the
+   account, which way 2 below makes it.
 2. **As a device.** The wallet makes a key in its own secure hardware. An
    existing device, or the recovery kit, appends one log entry that adds it.
    The wallet is now a device of that ID, equal to any other, and can sign
@@ -187,9 +187,9 @@ step 2** (section 10), when all of it can be rebuilt from the log:
 
 | On chain | After step 2 | If the move came in step 1 |
 | --- | --- | --- |
-| **Anchor** | Any holder presents the log to the new registry, which verifies it. Nothing is copied and nobody is trusted. | Heads are owner statements the new chain cannot check. The registry is seeded from Base's state at a cut-over block, against a published state root, so anyone can check the copy. |
+| **Anchor** | Any holder presents the log to the new registry, which verifies it. Nothing is copied and nobody is trusted. | Heads are rotation-key statements the new chain cannot check. The registry is seeded from Base's state at a cut-over block, against a published state root, so anyone can check the copy. |
 | **ID account address** | Same address: it follows from the ID, the factory and the proxy code. | The same. |
-| **ID account owners** | Read from the verified log. | Per-chain state. They are copied at the cut-over block with the anchors, or set again as on first deployment (section 8). Until then the new account has no owner. |
+| **ID account keys** | Read from the verified log. | Per-chain state. Signers and rotation commitments are copied at the cut-over block with the anchors, or set again as on first setup (section 8). Until then the new account has no key. |
 
 In both cases the Base registry is then sealed and names its successor.
 
@@ -203,9 +203,9 @@ Rules that make this true, to be fixed before anything is deployed:
    new chain, with no chain-specific constructor data.
 3. **A fixed proxy.** The address commits to a small proxy whose code never
    changes. Account logic sits behind it, so a new account version does not
-   move the address. An upgrade is authorised by the account's recovery
-   owner in step 1 and by the verified log in step 2, never by the factory
-   or the network.
+   move the address. An upgrade is authorised by a recovery rotation key
+   in step 1 and by the verified log in step 2, never by a signing key, the
+   factory or the network.
 4. **The new Layer 2 keeps Ethereum's address rule and offers a P-256 check.**
    A chain that derives contract addresses differently would break rule 2.
    This is a requirement on the Layer 2 design.
@@ -216,7 +216,7 @@ Rules that make this true, to be fixed before anything is deployed:
 Assets held by an ID account on Base stay on Base at that address until
 their owner bridges them. That is ordinary bridging and no part of identity.
 After step 2 the account at the same address on the Layer 2 is controlled by
-the same log. In step 1 it is controlled by whatever owners were copied or
+the same log. In step 1 it is controlled by whatever keys were copied or
 set there, which is one more reason to move after step 2.
 
 During the overlap, a verifier that finds different heads on the two chains
@@ -265,22 +265,26 @@ The detail is in `isonomic-id-v2-chain.md`. All of it assumes the key-log
 rules hold as the spec states them, so F1 comes first (section 10). In short:
 
 - **Step 1, on Base, version 1 formats.** The chain cannot check a log. An
-  ID account is deployed by anyone with no owner, and takes its first owners
-  from the ID's first log entry, never from the caller. After that its
-  owners are managed beside the log. An anchor is a statement by those
-  owners, not a proof. A device owner may only move it forward; a recovery
-  owner may replace it. A newcomer accepts a log only up to the anchored
-  head.
-- **What step 1 leaves open.** A thief with an unlocked device that is still
-  an account owner can anchor a forged head until the kit or another device
-  removes it. A first key the log has removed can still set up an account
-  nobody set up. Both are the attacker the spec already names, and the kit
-  is the remedy for both.
+  ID account is deployed by anyone with no key, and takes its first keys
+  from the ID's first log entry, never from the caller: the signing key as
+  a *signer*, the committed rotation keys by fingerprint and role.
+- **Signing keys cannot change keys, on the account either.** A signer
+  signs for the account and nothing more. Signers, commitments and the
+  anchor change only by a statement that the rotation key signing a log
+  entry also signs. A device rotation key may only move the anchor forward
+  and cannot touch recovery commitments; a recovery rotation key may
+  replace anything. An anchor is such a statement, not a proof. A newcomer
+  accepts a log only up to it.
+- **What step 1 leaves open.** A thief with an unlocked device holds its
+  unused rotation key, as in the log, and can anchor a forged head with it
+  until the kit replaces that. In an account nobody set up, a first signing
+  key the log has removed can still sign. Both are the attacker the spec
+  already names, and the kit is the remedy for both.
 - **Ed25519 agent and app IDs** have an address in step 1 and no usable
-  owner, because no chain checks Ed25519 cheaply. New ones start with a
-  software P-256 key; existing ones prove themselves once.
+  signer, because no chain checks Ed25519 cheaply. New ones start with
+  software P-256 keys; existing ones add a P-256 signing key in their log.
 - **Step 2, version 2, chain-verified.** The registry verifies log entries
-  itself. Each ID then has one public branch, and the account's owners are
+  itself. Each ID then has one public branch, and the account's keys are
   read from it. A thief can still publish a valid entry first; it is public,
   and the kit recovers by extending it.
 
@@ -301,6 +305,10 @@ be able to extend a version 1 log, so no ID is reissued.
 | F4 | A deterministic encoding for version 2 entries | A contract can decode them at a known cost (step 2). Version 1 entries stay "bytes as received". |
 | F5 | A binding scheme for the ID account whose check is address arithmetic | Section 8. Bindings are pluggable, so this is additive; listed here because it reads the proof field differently. |
 
+Step 1 changes no format, but a rotation key signs one chain statement
+beside its one log entry. Whether that fits the spec's "used once" needs
+the same approval.
+
 One naming question for the same review: `did:iso` may be read as belonging
 to a standards body with that short name. Changing the prefix is an ID-rule
 change. Decide it before outside wallets store these IDs, because after that
@@ -312,7 +320,7 @@ it cannot be changed.
    ranks them. The kit's key scheme is decided with section 8 in mind.
 2. Decide the factory, the fixed proxy and the deterministic deployer. Bind
    nothing until they are pinned.
-3. Registry and ID account on Base (step 1), after measuring first-owner
+3. Registry and ID account on Base (step 1), after measuring first
    setup; `pin_head` in the directory.
 4. Publish the names in section 2 and the `did:iso` method description.
 5. Key stores for a second and third platform; the add-device exchange.
@@ -330,6 +338,6 @@ it cannot be changed.
   every person, or should anchoring be a choice per ID?
 - Does the P-256 check on Base cost what step 2 assumes? Measure it, and
   the one-off Ed25519 check and first-entry decoding of step 1.
-- Should a device-written anchor wait before it counts, so that another
-  owner can cancel it? That delays every honest key change for newcomers.
-- Should ID accounts hold value before step 2, given the first-owner limit?
+- Should a device-written anchor wait before it counts, so that a recovery
+  key can cancel it? That delays every honest key change for newcomers.
+- Should ID accounts hold value before step 2, given the first-setup limit?

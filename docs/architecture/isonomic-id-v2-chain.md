@@ -8,53 +8,89 @@ which is why F1 comes first in the order of work.
 
 ## Step 1: on Base, version 1 formats
 
-The chain cannot check a log in step 1. So the account's owners are managed
-beside the log, and an anchor is a statement by those owners, not a proof.
+The chain cannot check a log in step 1. So the account's keys are managed
+beside the log, and an anchor is a statement by a rotation key, not a proof.
 
-- **Deployment sets no owner.** Anyone may deploy an ID account and pay for
+The account keeps the log's two kinds of key apart, as the spec does. A
+signing key never changes keys, on the account as in the log:
+
+| On the account | Which keys | May | May not |
+| --- | --- | --- | --- |
+| **Signer** | The ID's signing keys that a chain can check | Sign for the account: messages and transactions | Change signers or commitments, write an anchor, upgrade the account |
+| **Device rotation key** | Committed by fingerprint, role `device` | Once: change signers and device commitments, move the anchor forward | Change recovery commitments, replace an anchor, upgrade the account |
+| **Recovery rotation key** | Committed by fingerprint, role `recovery` | Once: all of that, and change recovery commitments, replace the anchor, upgrade the account | Nothing is closed to it |
+
+- **Deployment sets no key.** Anyone may deploy an ID account and pay for
   it. The factory takes the ID and nothing else, so being first gains
   nothing.
-- **First owners come from the first log entry, never from the caller.**
+- **First keys come from the first log entry, never from the caller.**
   Anyone presents the first entry. The account checks that its digest is
   the ID (SHA-256, cheap on a chain) and installs what the entry names: its
-  P-256 signing key as a device owner, and the recovery keys it commits to,
-  by fingerprint, as recovery owners. This runs once and means decoding one
+  P-256 signing key as a signer, and the rotation keys it commits to, by
+  fingerprint and with their roles. This runs once and means decoding one
   version 1 entry in a contract, a cost to measure.
-- **After that, owners mirror the log's roles** by their own acts. A device
-  owner may add or remove device owners. Only a recovery owner may change
-  recovery owners, and it may remove any device owner.
-- **Limit of first owners.** The chain honours the first entry until told
-  otherwise. A first key the log has since removed can still set up an
-  account nobody set up. That is the attacker the spec names, a lost and
-  unlocked first device, with the same remedy, the kit. Hosts should set a
-  person's account up when the kit is made. The limit ends at step 2.
+- **After that, only a rotation key changes anything.** When a host appends
+  a log entry, the rotation key that signs the entry also signs one
+  *key-change statement*, and is then destroyed. The statement names Base,
+  the account, the entry's position and digest, the signers after the
+  entry, and the fingerprints and roles the entry commits to. It is made
+  with no network. Anyone submits it later and pays.
+- **What the account checks.** The key that signed the statement has a
+  fingerprint the account holds (a SHA-256 it can recompute), and its
+  signature is good. A device rotation key must raise the position by one
+  and leave the recovery commitments as they are (spec rule 4). A recovery
+  rotation key may set any position and head. No signer may be a key the
+  account holds a commitment to, so the two kinds cannot mix here even
+  before F2 forbids it in the log. The account then replaces its
+  signers and commitments and writes the anchor. The key that signed is not
+  accepted again (spec rule 3).
+- **A second signature by a rotation key.** The spec says a rotation key is
+  used once. Here it signs its one entry and the statement for that entry,
+  in one act. The log format does not change, but this reading of "used
+  once" needs approval with section 9 of the main document.
+- **Limit of first setup.** The chain honours the first entry until told
+  otherwise. So in an account nobody set up, a first signing key the log has
+  removed can still sign, and the first entry's rotation keys still rule.
+  That is the attacker the spec names, a lost and unlocked first device.
+  The remedy is the kit's first recovery key, if it is unused or the kit
+  can derive it again, which the kit's design should settle (issue 14).
+  Hosts should set a person's account up when the kit is made, and make a
+  statement with every entry from then on. If a statement is missing, later
+  device statements do not apply, and the next recovery statement does. The
+  limit ends at step 2.
 - **Ed25519 agent and app IDs.** No chain offers a cheap Ed25519 check, so
-  such a key cannot be a useful owner. In order of preference:
+  such a key cannot be a useful signer. In order of preference:
   (a) a new agent or app that needs an account starts with a software P-256
-  signing key, which needs no format change, and is then set up like a
-  person; (b) an existing one proves itself once: its first key signs a
-  statement naming a P-256 or secp256k1 owner key, and the account checks
-  that one Ed25519 signature in contract code, slow but done once, cost to
-  measure; (c) otherwise it has an address and no usable account. The
-  owner named in `ctl` is not used: the log does not prove it until F2
-  (main document, section 9).
+  signing key and P-256 rotation keys, which needs no format change, and is
+  then set up like a person; (b) an existing one adds a P-256 signing key
+  in its log, as any ID adds a key. Its Ed25519 rotation key signs that
+  statement, and the account checks the one signature in contract code,
+  slow, cost to measure. The same entry should commit to P-256 rotation
+  keys, so it is slow once; (c) otherwise it has an address and no usable
+  account. The owner named in `ctl` is not used: the log does not prove it
+  until F2 (main document, section 9).
 - **Registry.** `ID → (position, head, role of the writer, block)`. Only the
-  ID account writes its own entry. A device owner must raise the position.
-  A recovery owner may write any head, so a wrong one, even one that is no
-  log at all, can be replaced. Every write is an event, so a replaced head
-  stays visible.
+  ID account writes its own entry, and only when it accepts a statement. A
+  recovery rotation key may write any head, so a wrong one, even one that
+  is no log at all, can be replaced. Every write is an event, so a replaced
+  head stays visible.
 - **What a verifier does.** It always verifies the log bytes itself, then
   compares. A newcomer accepts a log only up to the anchored head: later
   entries are unconfirmed, because a forged branch can extend an old
   anchor. A host that has pinned a head (`Directory::pin_head` in the
   review) treats a different anchor as a fork: it reports it and switches
-  nothing.
+  nothing. Anyone holding the log can also check that the account's signers
+  are the log's signing keys.
 - **What is left of the forged-branch gap.** A forger must now anchor the
-  branch, which takes an owner key of the account. A thief with an unlocked
-  device has one until another device or the kit removes it, and until
-  then can anchor a forged head. The recovery owner replaces it, and both
-  writes show. Whether a device-written head should wait some hours, so an
-  owner can cancel it, is an open question in the main document.
+  branch, which takes an unused rotation key the account holds a commitment
+  to. A signing key alone anchors nothing. A thief with an unlocked device
+  has that device's unused rotation key, exactly as in the log. Until
+  another device or the kit drops its commitment, the thief can write one
+  statement: a forged head, with signers and device commitments of the
+  thief's choosing. The thief cannot touch the recovery commitments, so the
+  kit replaces all of it, and both writes show. Whether a device-written
+  head should wait some hours, so a recovery key can cancel it, is an open
+  question in the main document.
 - **Binding.** The log binds the kit-derived key's address, as now. The
   account address needs no stored proof: a checker recomputes it from the ID.
   Pinning the factory and proxy closes the "account factory not decided"
@@ -71,10 +107,14 @@ beside the log, and an anchor is a statement by those owners, not a proof.
   then public, and the kit recovers by extending that branch. The chain
   has no rule that lets a recovery key replace a branch, for the reason
   the library has none (`docs/status.md`, decision 2).
-- The ID account reads its owners from the registry's state. Adding a device
-  in the log adds it on every chain where the log is presented. A log whose
-  entries are signed by Ed25519 keys costs one slow check per entry, so an
-  agent or app should add a P-256 or bound Ethereum key to act as owner.
+- The ID account reads its signers from the registry's state: they are the
+  log's signing keys, and they still change nothing. Key-change statements
+  end, because a key change is now a log entry the registry has verified.
+  Adding a device in the log adds it on every chain where the log is
+  presented. A log whose
+  entries are signed by Ed25519 rotation keys costs one slow check per
+  entry, so an agent or app that wants an account should commit to P-256
+  rotation keys and add a P-256 signing key to sign for it.
 - Cost drivers to measure before committing: decoding entries in a contract,
   and signature schemes. Base offers a low-cost P-256 check. Keys that a
   chain must verify often should be P-256. The recovery kit is not built
