@@ -1,5 +1,12 @@
 # Progress
 
+## 6 Dec 2026
+
+- Key log rule 4: a rotation key committed under both roles signs as a
+  recovery key, in either order. A version 1 rule change with no new version
+  number, approved by Omar. Tests cover both orders; `vectors/v1/vectors.txt`
+  gained a `dual` log that pins it, with the earlier lines unchanged.
+
 ## 15 Nov 2026, closing the gate
 
 - CI builds with `--locked` (issue 7).

@@ -7,7 +7,9 @@
 //! IDs and results they must produce. Every later version must decode and
 //! verify these bytes to the same answers. Never edit the file by hand; to
 //! write a new one (only for a new format version), run the tests with
-//! `ISONOMIC_WRITE_VECTORS=1`.
+//! `ISONOMIC_WRITE_VECTORS=1`. The `dual` lines were added on 6 Dec 2026 with
+//! the rule that a key committed under both roles signs as a recovery key;
+//! the lines before them are unchanged.
 
 use id_check::{check, Context, Decision, Reason, Request, World};
 use id_core::log::{Commitment, Directory, Kind, Log, Op};
@@ -81,6 +83,13 @@ fn unhex(text: &str) -> Vec<u8> {
         .collect()
 }
 
+fn put_log(out: &mut String, name: &str, log: &Log) {
+    for (n, entry) in log.entries().iter().enumerate() {
+        let _ = writeln!(out, "{name}.{n} {}", hex(&entry.to_bytes().expect("bytes")));
+    }
+    let _ = writeln!(out, "{name}.id {}", log.id());
+}
+
 /// Makes the logs and grants, and returns the file's lines.
 fn write() -> String {
     let store = Arc::new(MemoryKeyStore::new());
@@ -145,24 +154,33 @@ fn write() -> String {
         .sign(&a1)
         .expect("grant");
 
+    // A person whose next rotation key is committed under both roles. It
+    // signs as a recovery key, so it may replace the recovery commitment.
+    let (b1, b2) = (seeded("b1", 20), seeded("b2", 21));
+    let (b3, b4) = (seeded("b3", 22), seeded("b4", 23));
+    let next = vec![
+        Commitment::device(&b2.public_key()),
+        Commitment::recovery(&b2.public_key()),
+    ];
+    let first = vec![Op::add(b1.public_key())];
+    let mut dual = Log::create(Kind::Person, None, first, next, 100, &b1).expect("create");
+    let next = vec![
+        Commitment::device(&b3.public_key()),
+        Commitment::recovery(&b4.public_key()),
+    ];
+    dual.append(vec![], next, 200, &b2, &checks)
+        .expect("rotate");
+
     let mut out = String::new();
-    let mut line = |name: &str, value: String| {
-        let _ = writeln!(out, "{name} {value}");
-    };
     for (name, log) in [("person", &person), ("agent", &agent), ("subagent", &sub)] {
-        for (n, entry) in log.entries().iter().enumerate() {
-            line(
-                &format!("{name}.{n}"),
-                hex(&entry.to_bytes().expect("bytes")),
-            );
-        }
-        line(&format!("{name}.id"), log.id().to_string());
+        put_log(&mut out, name, log);
     }
-    line("person.eth", hex(eth.address().as_slice()));
+    let _ = writeln!(out, "person.eth {}", hex(eth.address().as_slice()));
     for (name, g) in [("grant.1", &g1), ("grant.2", &g2)] {
-        line(name, hex(&g.to_bytes().expect("bytes")));
-        line(&format!("{name}.id"), g.id().to_hex());
+        let _ = writeln!(out, "{name} {}", hex(&g.to_bytes().expect("bytes")));
+        let _ = writeln!(out, "{name}.id {}", g.id().to_hex());
     }
+    put_log(&mut out, "dual", &dual);
     out
 }
 
@@ -203,6 +221,11 @@ fn version_1_bytes_still_verify_to_the_same_answers() {
             assert_eq!(hex(eth.as_slice()), v["person.eth"]);
         }
     }
+
+    // A key committed under both roles signed entry 1 as a recovery key.
+    let dual = Log::open(log(&v, "dual"), &checks).expect("dual-role log verifies");
+    assert_eq!(dual.id().to_string(), v["dual.id"]);
+    assert_eq!(dual.state().seq, 1);
 
     let chain: Vec<SignedGrant> = ["grant.1", "grant.2"]
         .iter()
