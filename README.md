@@ -37,7 +37,7 @@ cargo test --workspace
   `needs-master`.
 - Every source and doc file stays under 20 KB.
 - Cryptography comes from audited libraries. No primitive is written here.
-- Tests are hermetic. Anything that needs a Mac is one command, documented in
+- Tests are hermetic. Anything that needs a Mac runs with one command, listed in
   `docs/status.md`.
 
 Read `docs/spec.md` for the contracts, `docs/status.md` for where things
