@@ -51,7 +51,8 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
 - **CI.** `main` is protected by org rulesets: pull requests only, merged
   once green. Pull requests and pushes to `main` run on Linux only; macOS
   is added only on manual and scheduled runs, and `ci.yml` has neither
-  trigger, so the Mac test below is run by hand. Builds use
+  trigger. The Mac test below is ignored by default and CI runs `cargo test`
+  without `--ignored`, on any system; it is run by hand. Builds use
   `--locked`, so a manifest change needs its lockfile change, and every new
   package needs a reviewed line in `docs/deps-allow.txt`. Source and doc
   files stay under 20 KB.
