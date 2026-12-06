@@ -20,6 +20,7 @@ test keeps it that way (`docs/deps-allow.txt`).
 | `id-grants` | The grant format, narrowing, revocation, chain verification. |
 | `id-check` | The check function. |
 | `id-eth` | The Ethereum key, its address and the two-way binding. No chain calls. |
+| `id-recovery` | The recovery kit: 24 words, the recovery keys and the Ethereum key they bring back. |
 | `id-testkit` | Fake principals, a fake world and a manual clock. |
 | `spikes/root` | The two ways of rooting an identity that were tested before the key log was chosen. Evidence; not shipped. |
 

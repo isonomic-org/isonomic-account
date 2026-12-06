@@ -16,6 +16,7 @@ ring = "0.17"
 serde = { version = "1", features = ["derive"] }
 serde_bytes = "0.11"
 sha3 = "0.10"
+zeroize = "1"
 
 id-check = { path = "crates/id-check" }
 id-core = { path = "crates/id-core" }

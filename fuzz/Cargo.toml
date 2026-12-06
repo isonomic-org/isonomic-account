@@ -18,6 +18,7 @@ id-check = { path = "../crates/id-check" }
 id-core = { path = "../crates/id-core" }
 id-eth = { path = "../crates/id-eth" }
 id-grants = { path = "../crates/id-grants" }
+id-recovery = { path = "../crates/id-recovery" }
 id-resource = { path = "../crates/id-resource" }
 id-testkit = { path = "../crates/id-testkit" }
 
@@ -42,5 +43,11 @@ doc = false
 [[bin]]
 name = "grant_logic"
 path = "fuzz_targets/grant_logic.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "phrase"
+path = "fuzz_targets/phrase.rs"
 test = false
 doc = false
