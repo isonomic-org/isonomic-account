@@ -1,6 +1,6 @@
 # Status
 
-Updated 15 Nov 2026.
+Updated 6 Dec 2026.
 
 ## Handoff
 
@@ -26,8 +26,8 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
   as principals), isonomic-cells (a Cell runs under a grant chain; replaces
   Cells decision 6). Answer their questions; do not change the frozen formats
   to suit them without `needs-master`.
-- **Issue 14:** the recovery kit (seed, recovery rotation keys, the Ethereum
-  key restored from the seed).
+- **Issue 14:** the recovery kit is built (`id-recovery`, below). What it
+  still waits for is listed under Open.
 - **Issue 15:** signed checkpoints for data.
 - **Not decided:** the account factory, so no smart-account address is bound.
 - **Owed in internal plans, not this repo:** Desktop architecture §8 (the ID
@@ -88,12 +88,24 @@ of these needs `needs-master`.
 | `id-grants` | Format, narrowing, revocation, chain verification |
 | `id-check` | The check function, tested over real key logs; a cache of verified chains |
 | `id-eth` | Key derivation, address, two-way binding, account address arithmetic |
+| `id-recovery` | The recovery kit: a 24-word phrase, recovery keys derived from it, the key a log is waiting for found without stored state, the Ethereum key restored. Pinned by `vectors/kit/vectors.txt`. |
 | `id-testkit` | Principals, world, clock |
 | `spikes/root` | The evidence behind the root decision. Kept, not shipped. |
 
 ## Decisions taken here
 
-Newest first.
+Newest first; the kit decisions of 6 Dec 2026 are lettered.
+
+- **A. The kit is 24 words and no more.** The standard list and checksum,
+  with no version word: isonomic-sdk's `isonomic-words` already checks
+  exactly 24 words in the window, and a 25th would not fit backups made for
+  the standard. The version lives in the derivation salt, `isonomic-id/v1`.
+- **B. The kit keeps no counter.** Recovery key `i` commits to key `i + 1`,
+  and the right key is found by trying them in order against the log's head.
+- **C. No passphrase.** The seed has 256 bits; a passphrase would need a
+  memory-hard function, which is a new dependency.
+- **D. The kit is not a key store.** It signs directly and is wiped when
+  dropped, so the words never rest on a device.
 
 1. **Verified chains are cached, and nothing else is.** A cached chain is
    found by the digest of its exact bytes and dropped whenever the world's
@@ -200,7 +212,18 @@ signature check are covered by the unit tests, not by fuzzing.
 
 ## Open
 
-- The recovery kit is issue 14; signed checkpoints for data are issue 15.
+- Signed checkpoints for data are issue 15.
+- **The kit can still be locked out by a stolen device rotation key**, which
+  commits to the kit's fingerprint a second time with the role `device`; the
+  kit then signs as a device and can neither keep nor rotate itself. Refusing
+  duplicate fingerprints in `next` closes it. That is a change to the key-log
+  rules, so it needs `needs-master`; nothing here changes them.
+- `Log::create` still accepts a person with no recovery commitment. Such an
+  identity has no kit.
+- The `phrase` fuzz target builds but has not had its ten minutes.
+- The kit document that isonomic-sdk's `identity.kit_*` calls carry (the ID,
+  the log, a fingerprint) is the engine's; this crate supplies the words and
+  the keys.
 - The approval a person gives for an "ask first" grant is a flag on the
   request. It becomes a one-use grant when the agent host adopts this crate.
 - Transfer of an agent between owners is recorded but not yet verified

@@ -1,0 +1,20 @@
+[package]
+name = "id-recovery"
+description = "The recovery kit: 24 words that bring back an identity's recovery keys and its Ethereum key."
+version.workspace = true
+edition.workspace = true
+license = "GPL-3.0-or-later"
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+id-core.workspace = true
+id-eth.workspace = true
+ring.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+id-keys.workspace = true
+
+[lints]
+workspace = true

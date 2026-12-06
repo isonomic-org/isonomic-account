@@ -1,5 +1,19 @@
 # Progress
 
+## 6 Dec 2026, the recovery kit
+
+- `id-recovery` (issue 14): a 24-word phrase on the standard list, read
+  back with errors that name a position and never a word; Ed25519 recovery
+  keys derived from its seed; `RecoveryKit::find` picks the key a log is
+  waiting for; the Ethereum key comes back from the same seed.
+- `vectors/kit/vectors.txt` pins phrase, seed, the first two recovery
+  fingerprints and the Ethereum address for the four public test phrases.
+  The fingerprints were checked against a second implementation.
+- Tests: recovery from the words alone, twice running; a spent key and a
+  strange kit refused; a kit replaced; a stolen kit shown as a fork.
+- A fifth fuzz target, `phrase`.
+- No frozen format changed.
+
 ## 15 Nov 2026, closing the gate
 
 - CI builds with `--locked` (issue 7).

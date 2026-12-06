@@ -1,0 +1,20 @@
+kit.0.phrase abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art
+kit.0.seed 0000000000000000000000000000000000000000000000000000000000000000
+kit.0.recovery.0 b2d81e63b7d3adb4a19d0c47a73402a92c3adcb389b22a25b6b6857c9442e38d
+kit.0.recovery.1 516bdc7390ca2870d2df9986826f1f6ac8b946fe520e3a3efe608eba52db1ae6
+kit.0.eth 6a9af714c5ce3911c48297b8c468dec4c066d5a3
+kit.1.phrase legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth title
+kit.1.seed 7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f
+kit.1.recovery.0 5d8b225cd2730d5bff5450f37644b4279d03eb640471bbc0f742090b7f3bcd5c
+kit.1.recovery.1 265775ea3b58fdde12c3e39a908f6549f857182b09bb8135cf267006acf297c4
+kit.1.eth 844d4d88fffbb5a349fdd4394a8ca46b1d0ef723
+kit.2.phrase letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic bless
+kit.2.seed 8080808080808080808080808080808080808080808080808080808080808080
+kit.2.recovery.0 7d4c7f8a21190755cfcc0d25b0af8cb41c782117c5f08b43f01e763838cafcd1
+kit.2.recovery.1 04341e3c3567a10320703faa5337bdc8c55a565427902e25de41ae2724c54494
+kit.2.eth 28e357487f657594182db01ea7b4659f1049c6e7
+kit.3.phrase zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote
+kit.3.seed ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+kit.3.recovery.0 047deb3143e5e22570198563444df0efd71f905e2391a5dc1dc50f77511769f9
+kit.3.recovery.1 c4933877fce12b5c4e7795df46e39d0c62492706b5a8ee1145ac831c09a977ed
+kit.3.eth 181168674631c799d306ef663ccd74a617c9288f

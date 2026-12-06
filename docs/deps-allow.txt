@@ -30,6 +30,7 @@ id-check
 id-core
 id-grants
 id-keys
+id-recovery
 id-resource
 id-testkit
 k256

@@ -312,6 +312,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "id-recovery"
+version = "0.0.0"
+dependencies = [
+ "id-core",
+ "id-eth",
+ "id-keys",
+ "ring",
+ "zeroize",
+]
+
+[[package]]
 name = "id-resource"
 version = "0.0.0"
 dependencies = [

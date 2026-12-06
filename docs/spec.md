@@ -124,6 +124,33 @@ closes that. This library defines the digest; it publishes nothing.
   `account_salt` its salt from the ID. No account address is bound yet: it
   depends on the account factory, which is chosen with the chain.
 
+## The recovery kit
+
+`id-recovery`. A kit is 24 words and nothing else. It is not one of the
+frozen version 1 formats; `vectors/kit/vectors.txt` pins what it derives.
+
+- **Words.** The standard 2048-word English list and checksum: 256 random
+  bits, then the first 8 bits of their SHA-256, in 24 groups of 11 bits, one
+  word each. Case and spacing are ignored when a phrase is read. A phrase
+  with the wrong count, a word off the list or a failed checksum is refused;
+  the error names a position, never a word.
+- **Seed.** The 256 bits are the seed. Nothing is stretched and there is no
+  passphrase.
+- **Recovery keys.** Key `i` is the Ed25519 key whose 32-byte seed is
+  HKDF-SHA256 of the kit seed with salt `isonomic-id/v1` and info `recovery`
+  followed by `i` as four bytes, big-endian. Key 0 is committed to, with the
+  role `recovery`, when the identity is made. Key `i` signs one entry, which
+  commits to key `i + 1`, or to key 0 of a new kit.
+- **No state.** `RecoveryKit::find` derives keys in order, at most 4096, and
+  returns the first one the head of a log commits to as a recovery key. No
+  match means the kit is another identity's, or was replaced.
+- **Ethereum.** `RecoveryKit::eth_key` is `EthKey::from_seed` of the kit
+  seed, unchanged.
+- **Handling.** A kit is held in memory only during setup and recovery; its
+  seed and phrase are wiped when dropped. It is never put in a key store.
+  The keys are not derived the way wallets derive theirs: typing the words
+  into a wallet shows an unrelated account and hands that wallet the kit.
+
 ## Key stores
 
 `KeyStore` creates keys, signs with them and deletes them. It has no export
