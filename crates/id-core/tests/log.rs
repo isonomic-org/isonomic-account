@@ -3,7 +3,7 @@
 
 //! The key log, through the life of one identity.
 
-use id_core::log::{Commitment, Directory, Kind, Log, LogError, Op};
+use id_core::log::{replay, Commitment, Directory, Kind, Log, LogError, Op};
 use id_core::{KeyAlg, KeyResolver, Signed, Signer};
 use id_keys::{KeyStore, MemoryKeyStore, StoredKey};
 use std::sync::Arc;
@@ -233,4 +233,33 @@ fn an_agent_has_its_own_log_that_names_its_owner() {
     let state = agent.append(ops, vec![], 110, &ar1, &[]).expect("move");
     assert_eq!(state.controller.as_ref(), Some(new_owner.id()));
     assert_eq!(state.id, id);
+}
+
+#[test]
+fn log_rule_regression_1() {
+    let keys = Keys::new();
+    let (mut log, _d1, r1, k1) = person(&keys);
+    let t = keys.make("t");
+    let next = vec![dev(&k1), kit(&k1), dev(&t)];
+    log.append(vec![], next, 110, &r1, &[]).expect("append");
+    let seen = log.entries().to_vec();
+
+    let (d2, r2, k2) = (keys.make("d2"), keys.make("r2"), keys.make("k2"));
+    let next = vec![dev(&r2), kit(&k2)];
+    let tried = log.append(vec![add(&d2)], next, 120, &k1, &[]);
+    assert_eq!(tried.err(), None);
+    assert_eq!(replay(log.entries(), &[]).expect("replay").seq, 2);
+
+    // A directory reports the same role for that entry.
+    let mut other = Log::open(seen, &[]).expect("open");
+    other
+        .append(vec![], vec![dev(&keys.make("r3")), kit(&k1)], 120, &t, &[])
+        .expect("device branch");
+    let mut directory = Directory::default();
+    directory.accept(other.entries(), &[]).expect("accept");
+    let fork = LogError::Fork {
+        at: 2,
+        by_recovery: true,
+    };
+    assert_eq!(directory.accept(log.entries(), &[]).err(), Some(fork));
 }

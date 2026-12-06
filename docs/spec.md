@@ -95,7 +95,8 @@ Rules a log must pass:
    key that entry committed to.
 3. An entry may not commit again to the key that signed it.
 4. Only a recovery key may change which recovery keys are committed. A
-   stolen device cannot lock the recovery kit out.
+   stolen device cannot lock the recovery kit out. A key committed under
+   both roles signs as a recovery key.
 5. A binding is accepted only when a checker for its scheme verifies the
    account's signature. It cannot be in the first entry.
 6. At most 4096 entries.
