@@ -49,7 +49,9 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
   pull requests, issues, code or docs; name no third party; CI fails if the
   older product name appears anywhere, history included.
 - **CI.** `main` is protected by org rulesets: pull requests only, merged
-  once green. Pull requests run on Linux; macOS runs after merge. Builds use
+  once green. Pull requests and pushes to `main` run on Linux only; macOS
+  is added only on manual and scheduled runs, and `ci.yml` has neither
+  trigger, so the Mac test below is run by hand. Builds use
   `--locked`, so a manifest change needs its lockfile change, and every new
   package needs a reviewed line in `docs/deps-allow.txt`. Source and doc
   files stay under 20 KB.
