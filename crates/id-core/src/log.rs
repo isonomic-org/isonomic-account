@@ -250,6 +250,15 @@ fn recovery_keys(next: &[Commitment]) -> BTreeSet<Digest> {
     recovery.map(|c| c.key).collect()
 }
 
+/// The role under which `signer` may sign after `next`. A key committed
+/// under both roles acts as a recovery key, whatever the order.
+fn committed_role(next: &[Commitment], signer: &Digest) -> Option<Role> {
+    let mut roles = next.iter().filter(|c| c.key == *signer).map(|c| c.role);
+    let first = roles.next()?;
+    let recovery = first == Role::Recovery || roles.any(|r| r == Role::Recovery);
+    Some(if recovery { Role::Recovery } else { first })
+}
+
 impl State {
     fn start(first: &Signed, checks: &[&dyn BindingCheck]) -> Result<Self, LogError> {
         let entry = open(0, first)?;
@@ -283,8 +292,7 @@ impl State {
             return Err(LogError::BrokenChain(n));
         }
         let signer = signed.signer().fingerprint();
-        let committed = self.next.iter().find(|c| c.key == signer);
-        let role = committed.ok_or(LogError::NotCommitted(n))?.role;
+        let role = committed_role(&self.next, &signer).ok_or(LogError::NotCommitted(n))?;
         if entry.next.iter().any(|c| c.key == signer) {
             return Err(LogError::Reused(n));
         }
@@ -497,6 +505,5 @@ impl KeyResolver for Directory {
 fn signer_role(log: &[Signed], i: usize) -> Option<Role> {
     let before: Entry = from_cbor(log.get(i.checked_sub(1)?)?.payload()).ok()?;
     let signer = log.get(i)?.signer().fingerprint();
-    let committed = before.next.iter().find(|c| c.key == signer)?;
-    Some(committed.role)
+    committed_role(&before.next, &signer)
 }
