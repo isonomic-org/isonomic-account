@@ -203,8 +203,8 @@ cargo run --release -p root-spike
 
 ## Fuzzing
 
-Ten minutes per target on a 2-core Linux machine, stable toolchain, no
-sanitizer (this workspace forbids `unsafe`). How to run them is in
+Ten minutes per target, one process each, on Linux with a stable toolchain
+and no sanitizer (this workspace forbids `unsafe`). How to run them is in
 `fuzz/README.md`.
 
 | Target | Runs | Failures |
@@ -213,14 +213,16 @@ sanitizer (this workspace forbids `unsafe`). How to run them is in
 | `key_log`: entries replayed with Ethereum bindings, offered to a directory | 18.3 million | 0 |
 | `grant_chain`: grants decoded and the chain verified | 65.0 million | 0 |
 | `grant_logic`: mutated grants signed again, checked plain and cached | 9.9 million | 0 |
-| `phrase`: any text read as a recovery phrase, kits read back (8 Dec 2026, 8-core Linux machine) | 349.2 million | 0 |
+| `phrase`: any text read as a recovery phrase, kits read back | 349.2 million | 0 |
 
 Random bytes almost never carry a valid signature, so the first three
 targets mostly test decoding and stop at the signature check. `grant_logic`
 signs each mutated grant again with its issuer's test key, so the narrowing,
 scope, budget and delegation rules are reached, and it asserts that the cached
 check always gives the plain check's answer. The key-log rules behind the
-signature check are covered by the unit tests, not by fuzzing.
+signature check are covered by the unit tests, not by fuzzing. `phrase`
+reads any text as a recovery phrase and checks that a phrase that parses
+gives a kit whose words parse back to it.
 
 ## Open
 
