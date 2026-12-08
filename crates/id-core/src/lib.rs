@@ -12,6 +12,7 @@ mod envelope;
 mod key;
 pub mod log;
 mod principal;
+pub mod transfer;
 
 pub use codec::{from_cbor, to_cbor, MAX_ENCODED_BYTES};
 pub use envelope::Signed;
