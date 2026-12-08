@@ -107,6 +107,12 @@ under both roles and replaces the recovery commitment.
 
 Newest first; the kit decisions of 6 Dec 2026 are lettered.
 
+- **Approval of an "ask first" use is a signed, one-use format of its own**
+  (8 Dec 2026). It names one caller, action, resource and chain, a cost
+  ceiling and an expiry, and is signed by a principal upstream of the
+  restriction. The host verifies it and records it as used before it sets
+  the request's approval flag, so neither the grant format nor the check
+  function changes.
 - **A. The kit is 24 words and no more.** The standard list and checksum,
   with no version word: isonomic-sdk's `isonomic-words` already checks
   exactly 24 words in the window, and a 25th would not fit backups made for
@@ -153,13 +159,7 @@ Newest first; the kit decisions of 6 Dec 2026 are lettered.
 13. **A signing key must be current at check time.**
 14. **No policy engine in version 1.** Membership is one lookup.
 15. **Derived data** needs read access to every source.
-16. **Approval of an "ask first" use is a signed, one-use format of its
-    own.** It names one holder, action, resource and chain, a cost ceiling
-    and an expiry, and is signed by a principal upstream of the restriction.
-    The host verifies it and records it as used before it sets the
-    request's approval flag, so neither the grant format nor the check
-    function changes.
-17. **Purity.** A test fails when a package outside `docs/deps-allow.txt`
+16. **Purity.** A test fails when a package outside `docs/deps-allow.txt`
     enters `Cargo.lock`.
 
 ## The gate

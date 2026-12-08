@@ -6,6 +6,7 @@
 use id_check::{
     approvers, check, verify_approval, ApprovalError, Context, Cost, Decision, Reason, Request,
 };
+use id_core::Signer;
 use id_grants::{Action, Approval, Grant, GrantError, SignedApproval, SignedGrant};
 use id_resource::{ResourceMeta, Selector};
 use id_testkit::{TestPrincipal, TestWorld};
@@ -377,4 +378,164 @@ fn approvals_round_trip_and_have_distinct_ids() {
     let back = SignedApproval::from_bytes(&a.to_bytes().expect("encode")).expect("decode");
     assert_eq!(back, a);
     assert_eq!(back.id(), a.id());
+}
+
+#[test]
+fn the_caller_never_approves_its_own_use() {
+    let mut s = scene();
+    let team = s.world.principal("team");
+    // A chain that loops back: user → agent (no ask), agent → subagent
+    // (asks), subagent → agent. The agent issued a link above the ask.
+    let open = Grant::from_owner(
+        s.user.id.clone(),
+        s.agent.id.clone(),
+        Selector::One(s.doc.id),
+        [act("network")],
+    )
+    .delegable(2)
+    .sign(&s.user.key)
+    .expect("sign");
+    let careful = Grant::passing_on(&open, s.sub.id.clone())
+        .asking_first()
+        .sign(&s.agent.key)
+        .expect("sign");
+    let back = Grant::passing_on(&careful, s.agent.id.clone())
+        .sign(&s.sub.key)
+        .expect("sign");
+    let looped = [open.clone(), careful, back.clone()];
+    assert!(approvers(&looped).contains(&s.agent.id));
+    let network = act("network");
+    let req = request(&s.agent, &network, &s.doc, &looped, Context::at(NOW));
+    let mine = sign(
+        approve(&s.agent, &s.agent, "network", &s.doc, &back),
+        &s.agent,
+    );
+    assert_eq!(
+        verify_approval(&req, &mine, &s.world, &s.world),
+        Err(ApprovalError::NotAnApprover)
+    );
+    let users = sign(
+        approve(&s.user, &s.agent, "network", &s.doc, &back),
+        &s.user,
+    );
+    assert!(verify_approval(&req, &users, &s.world, &s.world).is_ok());
+
+    // agent → team (asks), and the agent calls as a member of the team.
+    let to_team = Grant::passing_on(&open, team.id.clone())
+        .asking_first()
+        .sign(&s.agent.key)
+        .expect("sign");
+    s.world.add_member(&s.agent.id, &team.id);
+    let chain = [open, to_team.clone()];
+    let req = request(&s.agent, &network, &s.doc, &chain, Context::at(NOW));
+    let mine = sign(
+        approve(&s.agent, &s.agent, "network", &s.doc, &to_team),
+        &s.agent,
+    );
+    assert_eq!(
+        verify_approval(&req, &mine, &s.world, &s.world),
+        Err(ApprovalError::NotAnApprover)
+    );
+}
+
+#[test]
+fn a_chain_issued_to_a_team_is_approved_for_the_member_who_calls() {
+    let mut s = scene();
+    let team = s.world.principal("team");
+    let member = s.world.principal("member");
+    s.world.add_member(&member.id, &team.id);
+    let careful = Grant::from_owner(
+        s.user.id.clone(),
+        team.id.clone(),
+        Selector::One(s.doc.id),
+        [act("network")],
+    )
+    .asking_first()
+    .sign(&s.user.key)
+    .expect("sign");
+    let chain = [careful.clone()];
+    let network = act("network");
+    let req = request(&member, &network, &s.doc, &chain, Context::at(NOW));
+    assert_eq!(
+        check(&req, &s.world),
+        Decision::Ask(Reason::AskFirst { leaf: careful.id() })
+    );
+    let for_member = sign(
+        approve(&s.user, &member, "network", &s.doc, &careful),
+        &s.user,
+    );
+    assert!(verify_approval(&req, &for_member, &s.world, &s.world).is_ok());
+    let for_team = sign(
+        approve(&s.user, &team, "network", &s.doc, &careful),
+        &s.user,
+    );
+    assert_eq!(
+        verify_approval(&req, &for_team, &s.world, &s.world),
+        Err(ApprovalError::WrongHolder)
+    );
+}
+
+#[test]
+fn the_id_comes_from_the_payload_alone() {
+    let mut s = scene();
+    // A second current key for the user.
+    let spare = s.world.principal("user-spare");
+    s.world.register(&s.user.id, spare.key.public_key());
+    let body = approve(&s.user, &s.agent, "network", &s.doc, &s.g1);
+    let a = sign(body.clone(), &s.user);
+    let b = sign(body, &spare);
+    assert_ne!(a.envelope().signer(), b.envelope().signer());
+    assert_eq!(a.id(), b.id());
+
+    // Used under one signature means used under the other.
+    let mut world = s.world;
+    let network = act("network");
+    let chain = [s.g1.clone()];
+    let req = request(&s.agent, &network, &s.doc, &chain, Context::at(NOW));
+    let id = verify_approval(&req, &a, &world, &world).expect("approves");
+    assert!(world.use_approval(id));
+    assert!(!world.use_approval(id));
+    assert_eq!(
+        verify_approval(&req, &b, &world, &world),
+        Err(ApprovalError::Used)
+    );
+}
+
+#[test]
+fn an_approved_flag_never_rescues_a_denial() {
+    let mut s = scene();
+    let network = act("network");
+    let chain = [s.g1.clone()];
+    let approved = |context: Context| Context {
+        approved: true,
+        ..context
+    };
+    s.world.spend(s.g1.id(), "tokens", 990);
+    let req = request(&s.agent, &network, &s.doc, &chain, approved(costing(11)));
+    assert_eq!(
+        check(&req, &s.world),
+        Decision::Deny(Reason::OverBudget { grant: s.g1.id() })
+    );
+    let write = act("write");
+    let req = request(&s.agent, &write, &s.doc, &chain, approved(Context::at(NOW)));
+    assert_eq!(
+        check(&req, &s.world),
+        Decision::Deny(Reason::ActionNotGranted)
+    );
+}
+
+#[test]
+fn an_approval_of_another_version_is_refused() {
+    let s = scene();
+    let network = act("network");
+    let chain = [s.g1.clone()];
+    let req = request(&s.agent, &network, &s.doc, &chain, Context::at(NOW));
+    let mut body = approve(&s.user, &s.agent, "network", &s.doc, &s.g1);
+    body.version = 2;
+    let later = sign(body, &s.user);
+    assert_eq!(
+        verify_approval(&req, &later, &s.world, &s.world),
+        Err(ApprovalError::UnsupportedVersion)
+    );
+    assert!(SignedApproval::from_bytes(&later.to_bytes().expect("encode")).is_err());
 }

@@ -262,7 +262,7 @@ sets that flag only for an approval that passes `verify_approval`.
 | --- | --- |
 | `v` | Version, 1 |
 | `iss` | Who approves |
-| `aud` | Who may make the request: the chain's holder |
+| `aud` | Who may make the request: the caller (for a chain issued to a team, the member) |
 | `act` | The one action approved |
 | `res` | The one resource it may be performed on |
 | `leaf` | The ID of the chain's last link, which pins the whole chain |
@@ -275,20 +275,23 @@ when:
 
 1. The request's chain verifies and some link says "ask first". When none
    does, no approval is needed and none is checked.
-2. The signature verifies, and the signing key currently speaks for `iss`.
+2. It is version 1, its signature verifies, and the signing key currently
+   speaks for `iss`.
 3. It has not expired.
 4. `iss` is an approver of the chain: the issuer of a link up to and
    including the first that says "ask first". That may be an agent, when a
-   delegate added the restriction. Membership of a team does not count, and
-   the holder is never an approver of its own use.
+   delegate added the restriction. Each already holds the authority without
+   the restriction. Membership of a team does not count, and `iss` is never
+   the caller, even when a chain loops back to it.
 5. `aud`, `act`, `res` and `leaf` are the request's caller, action, resource
    and last link.
 6. A request with a cost has a `max` in the same unit that covers it.
 7. It has not been used (`Approvals::is_used`).
 
-An approval is good for one use. The host records its ID as used,
-atomically, before it acts, and keeps the record until the approval
-expires. The approval covers reading the sources of derived data within the
+An approval is good for one use. Before it acts, the host records its ID
+as used in one insert-if-absent step; if the ID was already there, the
+approval is used and the host stops. It keeps the record until the approval
+or the chain expires, whichever is first. The approval covers reading the sources of derived data within the
 same request.
 
 ### Checking the same chain again

@@ -10,8 +10,11 @@
 //!
 //! 1. `check` with the flag unset answers ask.
 //! 2. The host gets a [`SignedApproval`] and calls [`verify_approval`].
-//! 3. The host records the approval's ID as used, atomically, before it
-//!    acts. It keeps the record until the approval expires.
+//! 3. The host records the approval's ID as used before it acts, as one
+//!    insert-if-absent step. If the ID was already there, another request
+//!    used it first: the host treats the approval as used and stops. It
+//!    keeps the record until the approval or the chain expires, whichever
+//!    is first.
 //! 4. `check` with the flag set. Approval never rescues a request that
 //!    would be denied.
 
@@ -19,10 +22,15 @@ use crate::{Request, World};
 use id_core::PrincipalId;
 use id_grants::{
     verify_chain, ApprovalId, GrantError, SignedApproval, SignedGrant, APPROVAL_DOMAIN,
+    APPROVAL_VERSION,
 };
 use std::fmt;
 
 /// Knows which approvals have been used. Each approval is good for one use.
+///
+/// This only reads the record. Recording a use is the host's own step, and
+/// it must be an insert-if-absent whose answer the host obeys, so that two
+/// requests racing with one approval cannot both act.
 pub trait Approvals {
     /// True when the approval with this ID has already been used.
     fn is_used(&self, id: &ApprovalId) -> bool;
@@ -42,8 +50,10 @@ pub enum ApprovalError {
     UnknownKey,
     /// The approval has expired.
     Expired,
-    /// The issuer may not approve uses of this chain.
+    /// The issuer may not approve uses of this chain, or is the caller.
     NotAnApprover,
+    /// The approval is in a version this crate does not read.
+    UnsupportedVersion,
     /// The approval is for someone other than the caller.
     WrongHolder,
     /// The approval is for another action.
@@ -68,9 +78,12 @@ impl fmt::Display for ApprovalError {
 impl std::error::Error for ApprovalError {}
 
 /// Who may approve uses of a chain: the issuer of every link up to and
-/// including the first that says "ask first". Each holds at least the
-/// authority being used and is not itself under the restriction. Empty when
-/// no link asks.
+/// including the first that says "ask first". Each already holds the
+/// authority being used without that restriction, so approving gives no one
+/// more than they had. Empty when no link asks.
+///
+/// A chain may loop back to an earlier principal, so the caller can appear
+/// here; [`verify_approval`] refuses an approval from the caller anyway.
 ///
 /// Trust the answer only for a chain that verifies.
 pub fn approvers(chain: &[SignedGrant]) -> Vec<PrincipalId> {
@@ -89,8 +102,8 @@ pub fn approvers(chain: &[SignedGrant]) -> Vec<PrincipalId> {
 /// request's cost. Returns the approval's ID, for the host to record as
 /// used.
 ///
-/// The issuer must be an approver itself; membership of a team does not
-/// count.
+/// The issuer must be an approver itself and not the caller; membership of
+/// a team does not count.
 pub fn verify_approval(
     request: &Request<'_>,
     approval: &SignedApproval,
@@ -103,6 +116,9 @@ pub fn verify_approval(
         return Err(ApprovalError::NotAsked);
     }
     let body = approval.approval();
+    if body.version != APPROVAL_VERSION {
+        return Err(ApprovalError::UnsupportedVersion);
+    }
     approval
         .envelope()
         .verify(APPROVAL_DOMAIN)
@@ -113,7 +129,7 @@ pub fn verify_approval(
     if now >= body.expires {
         return Err(ApprovalError::Expired);
     }
-    if !approvers(request.proof).contains(&body.issuer) {
+    if body.issuer == *request.principal || !approvers(request.proof).contains(&body.issuer) {
         return Err(ApprovalError::NotAnApprover);
     }
     if body.holder != *request.principal {

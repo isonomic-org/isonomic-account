@@ -33,7 +33,8 @@ pub struct Approval {
     /// Who approves.
     #[serde(rename = "iss")]
     pub issuer: PrincipalId,
-    /// Who may make the approved request: the chain's holder.
+    /// Who may make the approved request: the caller. For a chain issued to
+    /// a team, the member who calls, not the team.
     #[serde(rename = "aud")]
     pub holder: PrincipalId,
     /// The action approved.
