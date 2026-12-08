@@ -9,6 +9,8 @@
 - A log refuses an entry that adds a key of the wrong length for its scheme,
   using the lengths in the spec's key table. Valid logs and `vectors/v1/` are unchanged.
 - `id_check::MAX_CACHED` is exported.
+- The `phrase` fuzz target had its ten minutes: 349.2 million runs, no
+  failure.
 
 ## 6 Dec 2026, the key log rule
 
