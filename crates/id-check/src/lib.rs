@@ -29,7 +29,7 @@
 
 mod cache;
 
-pub use cache::{ChainCache, VersionedWorld};
+pub use cache::{ChainCache, VersionedWorld, MAX_CACHED};
 
 use id_core::{KeyResolver, PrincipalId, Timestamp};
 use id_grants::{verify_chain, Action, Authority, GrantError, GrantId, Revocations, SignedGrant};

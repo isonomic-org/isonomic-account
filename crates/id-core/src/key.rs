@@ -30,18 +30,31 @@ pub struct PublicKey {
     pub bytes: Vec<u8>,
 }
 
+impl KeyAlg {
+    /// The length of a public key under this scheme, in bytes.
+    pub fn key_len(self) -> usize {
+        match self {
+            KeyAlg::Ed25519 => 32,
+            KeyAlg::P256 => 65,
+        }
+    }
+}
+
 impl PublicKey {
     /// Builds a key, checking only its length. A key that is not on its
     /// curve fails at the first verification.
     pub fn new(alg: KeyAlg, bytes: Vec<u8>) -> Result<Self, Error> {
-        let expected = match alg {
-            KeyAlg::Ed25519 => 32,
-            KeyAlg::P256 => 65,
-        };
-        if bytes.len() != expected {
+        let key = PublicKey { alg, bytes };
+        if !key.has_valid_len() {
             return Err(Error::BadKey);
         }
-        Ok(PublicKey { alg, bytes })
+        Ok(key)
+    }
+
+    /// Whether the key has its scheme's length. Keys built field by field or
+    /// decoded from bytes are not checked until something asks.
+    pub fn has_valid_len(&self) -> bool {
+        self.bytes.len() == self.alg.key_len()
     }
 
     /// Checks `sig` over `msg` under `domain`.

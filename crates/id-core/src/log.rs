@@ -182,7 +182,8 @@ pub struct Entry {
 pub enum LogError {
     Empty,
     TooLong,
-    /// The entry does not decode, or has the wrong version or position.
+    /// The entry does not decode, has the wrong version or position, or adds
+    /// a key whose length does not match its scheme.
     Malformed(u64),
     BadSignature(u64),
     /// The entry does not follow the one before it.
@@ -309,6 +310,9 @@ impl State {
         for op in entry.ops {
             match op {
                 Op::AddKey { key, enc } => {
+                    if !key.has_valid_len() {
+                        return Err(LogError::Malformed(entry.seq));
+                    }
                     self.keys.insert(key, enc.map(ByteBuf::into_vec));
                 }
                 Op::RemoveKey(key) => {
@@ -409,6 +413,9 @@ impl Log {
         rotation_key: &dyn Signer,
         checks: &[&dyn BindingCheck],
     ) -> Result<&State, LogError> {
+        if self.entries.len() >= MAX_ENTRIES {
+            return Err(LogError::TooLong);
+        }
         let entry = Entry {
             version: VERSION,
             seq: self.state.seq + 1,
