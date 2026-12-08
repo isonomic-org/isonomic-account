@@ -167,7 +167,7 @@ Newest first; the kit decisions of 6 Dec 2026 are lettered.
 | Ethereum key and address derived; two-way binding verifies offline; no chain call; allow-list | Done. |
 | Private keys stay in the key store; macOS store tested on the Intel Mac | Done. On the Intel Mac, P-256 and Ed25519 keys were made in the login keychain, signed, verified and destroyed. A test build may not use the secure chip, so P-256 fell back to the keychain, as designed. Rerun with `cargo test -p id-keys --test macos -- --ignored --nocapture`. |
 | Timings on the Intel Mac; three-link grant chain under 1 ms | Done. 256 µs for a first check and 7.2 µs from the cache on the Intel Mac. |
-| Decoders fuzzed for ten minutes | Done: four targets, ten minutes each, no failure. See below. |
+| Decoders fuzzed for ten minutes | Done: five targets, ten minutes each, no failure. See below. |
 | Requests filed with the engine, harness, SDK and Cells | Done: isonomic-capsule R7, and entries in the harness, SDK and Cells request lists, all pinned to `d39a507`. |
 
 ## Timings
@@ -203,8 +203,8 @@ cargo run --release -p root-spike
 
 ## Fuzzing
 
-Ten minutes per target on a 2-core Linux machine, stable toolchain, no
-sanitizer (this workspace forbids `unsafe`). How to run them is in
+Ten minutes per target, one process each, on Linux with a stable toolchain
+and no sanitizer (this workspace forbids `unsafe`). How to run them is in
 `fuzz/README.md`.
 
 | Target | Runs | Failures |
@@ -213,20 +213,22 @@ sanitizer (this workspace forbids `unsafe`). How to run them is in
 | `key_log`: entries replayed with Ethereum bindings, offered to a directory | 18.3 million | 0 |
 | `grant_chain`: grants decoded and the chain verified | 65.0 million | 0 |
 | `grant_logic`: mutated grants signed again, checked plain and cached | 9.9 million | 0 |
+| `phrase`: any text read as a recovery phrase, kits read back | 349.2 million | 0 |
 
 Random bytes almost never carry a valid signature, so the first three
 targets mostly test decoding and stop at the signature check. `grant_logic`
 signs each mutated grant again with its issuer's test key, so the narrowing,
 scope, budget and delegation rules are reached, and it asserts that the cached
 check always gives the plain check's answer. The key-log rules behind the
-signature check are covered by the unit tests, not by fuzzing.
+signature check are covered by the unit tests, not by fuzzing. `phrase`
+reads any text as a recovery phrase and checks that a phrase that parses
+gives a kit whose words parse back to it.
 
 ## Open
 
 - Signed checkpoints for data are issue 15.
 - `Log::create` still accepts a person with no recovery commitment. Such an
   identity has no kit.
-- The `phrase` fuzz target builds but has not had its ten minutes.
 - The kit document that isonomic-sdk's `identity.kit_*` calls carry (the ID,
   the log, a fingerprint) is the engine's; this crate supplies the words and
   the keys.
