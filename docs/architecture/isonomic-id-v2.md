@@ -2,18 +2,8 @@
 
 Written 6 Dec 2026 at `90967db`. A proposal: it changes no code and no frozen
 format. Every change to the ID rule, the key log, the grant format or the
-check function is listed in section 9 and needs `needs-master` before any
+check function is listed in section 9 and needs approval before any
 work starts.
-
-**Inputs read:** `docs/spec.md`, `docs/status.md`, the architecture review
-(`docs/architecture.md` on branch `docs/architecture-review`), and the
-evidence in `spikes/root`. **Not reachable from this checkout:** the decision
-memo of 15 Nov, architecture v0.1, and the "V1, built ready for V2" proposal.
-Where this document explains why version 1 is the way it is, it relies on the
-spec, the status file and the spike, not on those three texts. Check it
-against them before it is accepted.
-
-Hardware makers and wallets are described by role, not by name.
 
 ## 1. Recommendation
 
@@ -93,7 +83,7 @@ separate matter and uses the publisher's own ID.
 | Everyday signing key cannot change keys | No, owner keys do both (test 8) | Yes | Yes, in the log and on the ID account (section 8) |
 | Newcomer cannot be shown a forged branch | Only on chains already updated (test 7) | Narrowed, not closed (section 8, step 1) | Step 1 as B. Step 2: one public branch per ID |
 | Usable by any Ethereum app as an account | Yes, natively | Only if the person sets an account up and binds it | Yes at a known address; Ed25519-only IDs need section 8's extra step |
-| Same identity on a second chain | Address can match; key state is one copy per chain, synced by hand | ID is chain-free; account is per chain | ID is chain-free; address matches; key state is per chain in step 1, from the log in step 2 |
+| Same identity on a second chain | Address can match; key state is one copy per chain, synced by hand | ID is chain-free; account is per chain | ID is chain-free; address matches; key state is copied to each chain in step 1, read from the log in step 2 |
 | Survives a new account version | No: the name is the factory and code (test 10) | Yes, the account is replaceable | Yes, behind a fixed proxy (section 5) |
 | Chain enforces the right keys | Yes, by definition | No: the account's keys are managed beside the log | Step 1 no, step 2 yes |
 | New on-chain code to audit | Account | Registry | Registry, account, and in step 2 a log verifier |
@@ -243,20 +233,18 @@ device:
   chips and TPM 2.0 modules all offer it. A new maker implements one trait,
   `KeyStore`, over its chip; nothing else in the library is
   platform-specific.
-- **The recovery kit is paper.** It is not in any maker's cloud. A maker may
-  offer its own backup as a convenience, never as the only way back.
+- **The recovery kit is paper,** not in any maker's cloud. A maker's own
+  backup may add to it, never replace it.
 - **A rebrand changes the label, not the protocol.** `did:iso`, the framing
   string `isonomic-id/v1/` and the binding text are protocol constants. A
   maker that changes any of them has made a different identity system.
 - **Conformance is testable.** `vectors/v1/vectors.txt` is the test a
   maker's build must pass: same bytes, same IDs, same decisions.
 
-Missing today: only the Mac key store exists. Needed: key stores for the
-common phone keystore, for TPM-based PCs, and a stated software fallback,
-each reporting how it protects keys; a device-to-device "add this device"
-exchange defined once (the new device shows its public key, the old one
-signs) so that makers do not each invent one; and the recovery kit, which the
-review ranks as the first gap.
+Missing today: key stores other than the Mac one (phone keystore, TPM-based
+PCs, a stated software fallback), each reporting how it protects keys; and an
+"add this device" exchange defined once (the new device shows its public key,
+the old one signs), so that makers do not each invent one.
 
 ## 8. The chain side
 
@@ -279,6 +267,8 @@ rules hold as the spec states them, so F1 comes first (section 10). In short:
   until the kit replaces that. In an account nobody set up, a first signing
   key the log has removed can still sign. Both are the attacker the spec
   already names, and the kit is the remedy for both.
+- **The kit's recovery keys are Ed25519:** a recovery statement costs one
+  slow check in contract code.
 - **Ed25519 agent and app IDs** have an address in step 1 and no usable
   signer, because no chain checks Ed25519 cheaply. New ones start with
   software P-256 keys; existing ones add a P-256 signing key in their log.
@@ -290,7 +280,7 @@ rules hold as the spec states them, so F1 comes first (section 10). In short:
 The library stays pure throughout. Reading and writing a chain belongs to a
 host crate outside this workspace, and contracts to their own repository.
 
-## 9. Proposed format changes (`needs-master`; proposals only)
+## 9. Proposed format changes (proposals only)
 
 Nothing below is to be built before it is approved. Version 1 logs, IDs and
 grants must keep verifying to the same answers, and version 2 entries must
@@ -298,26 +288,26 @@ be able to extend a version 1 log, so no ID is reissued.
 
 | # | Proposal | Why |
 | --- | --- | --- |
-| F1 | The key-log rule change tracked in the private advisory | Review H1. Details stay in the advisory until a fix is released. |
-| F2 | Full single use of rotation keys; signing and rotation keys disjoint; owner-signed `ctl`; a bound on `at` | Review M2, M3, M4, L1 |
+| F1 | A key-log rule change | Details are published when the fix is released. |
+| F2 | Full single use of rotation keys; signing and rotation keys disjoint; owner-signed `ctl`; a bound on `at` | Closes the gaps between the rules and the intended one-use, disjoint-key model |
 | F3 | A `secp256k1` scheme for signing keys | Ethereum-only wallets as devices (section 5) |
 | F4 | A deterministic encoding for version 2 entries | A contract can decode them at a known cost (step 2). Version 1 entries stay "bytes as received". |
 | F5 | A binding scheme for the ID account whose check is address arithmetic | Section 8. Bindings are pluggable, so this is additive; listed here because it reads the proof field differently. |
 
-**Approved by Omar: "used once".** A rotation key signs exactly one log
+**"Used once".** A rotation key signs exactly one log
 entry, and alongside it may sign exactly one chain statement (section 8).
 It signs nothing else. `docs/spec.md` now says so. No format changes. F2
 enforces the same rule in the log. In step 2 statements end.
 
-One naming question for the same review: `did:iso` may be read as belonging
+One naming question: `did:iso` may be read as belonging
 to a standards body with that short name. Changing the prefix is an ID-rule
 change. Decide it before outside wallets store these IDs, because after that
 it cannot be changed.
 
 ## 10. Order of work
 
-1. The security fix (F1) and the recovery kit (issue 14), as the review
-   ranks them. The kit's key scheme is decided with section 8 in mind.
+1. The security fix (F1). The recovery kit is built (`id-recovery`, issue
+   14) with Ed25519 recovery keys (`vectors/kit/`); section 8 allows for it.
 2. Decide the factory, the fixed proxy and the deterministic deployer. Bind
    nothing until they are pinned.
 3. Registry and ID account on Base (step 1), after measuring first

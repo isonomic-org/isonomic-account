@@ -1,7 +1,7 @@
 # Isonomic ID version 2: the chain side
 
 Section 8 of `isonomic-id-v2.md`, kept in its own file for the size limit. A
-proposal, like the rest: nothing here is deployed or built.
+proposal, like the rest: no chain code exists yet. The recovery kit does.
 
 Everything here assumes the key-log rules hold as the spec states them,
 which is why F1 comes first in the order of work.
@@ -36,7 +36,9 @@ signing key never changes keys, on the account as in the log:
   entry, and the fingerprints and roles the entry commits to. One signed
   by a recovery rotation key may also name new account code, which is the
   only way to upgrade. It is made with no network. Anyone submits it later
-  and pays.
+  and pays. The kit's recovery keys are Ed25519 (`id-recovery`, pinned by
+  `vectors/kit/`), so the account checks a recovery statement with one slow
+  Ed25519 check, cost to measure; P-256 device keys stay cheap.
 - **What the account checks.** The key that signed the statement has a
   fingerprint the account holds (a SHA-256 it can recompute), and its
   signature is good. A device rotation key must raise the position by one
@@ -47,18 +49,21 @@ signing key never changes keys, on the account as in the log:
   signers and commitments and writes the anchor. The key that signed is not
   accepted again (spec rule 3).
 - **Exactly one statement per rotation key.** The spec's "used once" is
-  one log entry and, alongside it, exactly one chain statement (approved;
-  main document, section 9). So a key signs the statement for the entry it
+  one log entry and, alongside it, exactly one chain statement (main
+  document, section 9). So a key signs the statement for the entry it
   signs and no other, and never one per chain: a second chain gets its key
-  state by copy (main document, section 6). A kit that derives a used key
-  again may sign only that entry's statement, and only if none was made.
+  state by copy (main document, section 6), not by a new statement. The kit
+  keeps no state and derives the same key again, so the account records each
+  key's statement and refuses a second one. A kit key may sign only its
+  entry's statement, and only if none was made.
   The log format does not change.
 - **Limit of first setup.** The chain honours the first entry until told
   otherwise. So in an account nobody set up, a first signing key the log has
   removed can still sign, and the first entry's rotation keys still rule.
   That is the attacker the spec names, a lost and unlocked first device.
-  The remedy is the kit's first recovery key, if it is unused or the kit
-  can derive it again, which the kit's design should settle (issue 14).
+  The remedy is the kit's first recovery key, if it is unused: the kit
+  derives it again from the words (issue 14), but a key whose statement was
+  made cannot make another.
   Hosts should set a person's account up when the kit is made, and make a
   statement with every entry from then on. If a statement is missing, later
   device statements do not apply, and the next recovery statement does. The
@@ -82,8 +87,7 @@ signing key never changes keys, on the account as in the log:
 - **What a verifier does.** It always verifies the log bytes itself, then
   compares. A newcomer accepts a log only up to the anchored head: later
   entries are unconfirmed, because a forged branch can extend an old
-  anchor. A host that has pinned a head (`Directory::pin_head` in the
-  review) treats a different anchor as a fork: it reports it and switches
+  anchor. A host that has pinned a head (`Directory::pin_head`) treats a different anchor as a fork: it reports it and switches
   nothing. Anyone holding the log can also check that the account's signers
   are the log's signing keys.
 - **What is left of the forged-branch gap.** A forger must now anchor the
@@ -122,7 +126,7 @@ signing key never changes keys, on the account as in the log:
   rotation keys and add a P-256 signing key to sign for it.
 - Cost drivers to measure before committing: decoding entries in a contract,
   and signature schemes. Base offers a low-cost P-256 check. Keys that a
-  chain must verify often should be P-256. The recovery kit is not built
-  yet (issue 14), so its keys can be derived as P-256 now at no format
-  cost; the review's suggestion of Ed25519 should be reconsidered for this
-  reason.
+  chain must verify often should be P-256. The recovery kit is built with
+  Ed25519 recovery keys, pinned by `vectors/kit/`; changing them would change
+  the kit's vectors. They sign rarely, so the slow check is paid rarely;
+  measure it. In step 2 each recovery entry costs one.

@@ -114,7 +114,9 @@ goes up whenever what it knows changes.
 What this does not stop: someone holding an unused rotation key from a lost,
 unlocked device can show a forged branch to a verifier that has never seen
 the real log. Publishing the latest entry's digest (`State::head`) to a chain
-closes that. This library defines the digest; it publishes nothing.
+narrows that gap, and does not close it: a forger who holds an unused
+rotation key can still publish a branch first. This library defines the
+digest; it publishes nothing.
 
 ## Ethereum
 
