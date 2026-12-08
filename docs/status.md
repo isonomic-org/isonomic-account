@@ -107,6 +107,12 @@ under both roles and replaces the recovery commitment.
 
 Newest first; the kit decisions of 6 Dec 2026 are lettered.
 
+- **Approval of an "ask first" use is a signed, one-use format of its own**
+  (8 Dec 2026). It names one caller, action, resource and chain, a cost
+  ceiling and an expiry, and is signed by a principal upstream of the
+  restriction. The host verifies it and records it as used before it sets
+  the request's approval flag, so neither the grant format nor the check
+  function changes.
 - **A. The kit is 24 words and no more.** The standard list and checksum,
   with no version word: isonomic-sdk's `isonomic-words` already checks
   exactly 24 words in the window, and a 25th would not fit backups made for
@@ -232,8 +238,10 @@ gives a kit whose words parse back to it.
 - The kit document that isonomic-sdk's `identity.kit_*` calls carry (the ID,
   the log, a fingerprint) is the engine's; this crate supplies the words and
   the keys.
-- The approval a person gives for an "ask first" grant is a flag on the
-  request. It becomes a one-use grant when the agent host adopts this crate.
+- The check function still reads approval as a flag on the request. A host
+  sets it only for a signed approval that passes `verify_approval` and that
+  it has recorded as used. Having the check function verify the approval
+  itself would change the check function, which needs `needs-master`.
 - Transfer of an agent between owners is recorded but not yet verified
   against both owners.
 - No account factory is pinned, so no smart-account address is bound.
