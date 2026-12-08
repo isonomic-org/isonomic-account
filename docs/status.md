@@ -26,8 +26,8 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
   as principals), isonomic-cells (a Cell runs under a grant chain; replaces
   Cells decision 6). Answer their questions; do not change the frozen formats
   to suit them without `needs-master`.
-- **Issue 14:** the recovery kit is built (`id-recovery`, below). What it
-  still waits for is listed under Open.
+- **Issue 14:** the recovery kit is built (`id-recovery`, below). The
+  small items left around it are listed under "Open" at the end of this file.
 - **Issue 15:** signed checkpoints for data.
 - **Not decided:** the account factory, so no smart-account address is bound.
 - **Owed in internal plans, not this repo:** Desktop architecture §8 (the ID
@@ -224,7 +224,6 @@ signature check are covered by the unit tests, not by fuzzing.
 ## Open
 
 - Signed checkpoints for data are issue 15.
-- Key-log rule hardening in progress.
 - `Log::create` still accepts a person with no recovery commitment. Such an
   identity has no kit.
 - The `phrase` fuzz target builds but has not had its ten minutes.
