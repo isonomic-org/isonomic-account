@@ -309,6 +309,9 @@ impl State {
         for op in entry.ops {
             match op {
                 Op::AddKey { key, enc } => {
+                    if !key.has_valid_len() {
+                        return Err(LogError::Malformed(entry.seq));
+                    }
                     self.keys.insert(key, enc.map(ByteBuf::into_vec));
                 }
                 Op::RemoveKey(key) => {
@@ -409,6 +412,9 @@ impl Log {
         rotation_key: &dyn Signer,
         checks: &[&dyn BindingCheck],
     ) -> Result<&State, LogError> {
+        if self.entries.len() >= MAX_ENTRIES {
+            return Err(LogError::TooLong);
+        }
         let entry = Entry {
             version: VERSION,
             seq: self.state.seq + 1,

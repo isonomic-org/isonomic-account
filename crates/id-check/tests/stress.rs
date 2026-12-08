@@ -4,7 +4,7 @@
 //! The check function and its cache under load: many threads sharing one
 //! cache, a cache that fills up, and the longest chain.
 
-use id_check::{check, ChainCache, Context, Decision, Reason, Request};
+use id_check::{check, ChainCache, Context, Decision, Reason, Request, MAX_CACHED};
 use id_grants::{Action, Grant, GrantError, SignedGrant, MAX_CHAIN};
 use id_resource::{ResourceId, Selector};
 use id_testkit::{TestPrincipal, TestWorld};
@@ -12,8 +12,6 @@ use std::sync::Arc;
 use std::thread;
 
 const NOW: u64 = 1_800_000_000;
-/// `cache::MAX_CACHED`, which is public but not exported from the crate.
-const CACHE_LIMIT: usize = 4096;
 
 fn read() -> Action {
     Action::new("read").expect("action")
@@ -118,7 +116,7 @@ fn a_full_cache_starts_again_and_still_answers_right() {
     let doc = world.resource(&owner, None, &[]).id;
     let cache = ChainCache::new();
     let action = read();
-    for i in 0..(CACHE_LIMIT + 10) {
+    for i in 0..(MAX_CACHED + 10) {
         let grant = Grant::from_owner(owner.id.clone(), agent.id.clone(), Selector::Any, [read()])
             .until(NOW + 1 + i as u64)
             .sign(&owner.key)
@@ -132,7 +130,7 @@ fn a_full_cache_starts_again_and_still_answers_right() {
             context: Context::at(NOW),
         };
         assert!(cache.check(&req, &world).is_allowed());
-        assert!(cache.len() <= CACHE_LIMIT);
+        assert!(cache.len() <= MAX_CACHED);
     }
     assert!(cache.len() < 100, "the cache was emptied when full");
 }

@@ -3,9 +3,6 @@
 
 //! The key log under load: the longest log, random histories checked against
 //! a model of the rules, and logs with random bytes changed.
-//!
-//! Tests marked `ignore` state what the specification says and the code does
-//! not do yet. Each one fails today; run them with `--ignored`.
 
 use id_core::log::{replay, Commitment, Directory, Kind, Log, LogError, Op, Role, MAX_ENTRIES};
 use id_core::{Error, KeyAlg, PublicKey, Signed, Signer};
@@ -97,7 +94,6 @@ fn the_longest_log_replays_and_is_accepted_twice() {
 
 /// `Log::append` should refuse to grow a log past what `replay` accepts.
 #[test]
-#[ignore = "known gap: Log::append does not apply MAX_ENTRIES"]
 fn append_stops_at_the_longest_log() {
     let (mut log, rotation) = long_log(MAX_ENTRIES);
     let next = vec![dev(&Ed::new(99_999)), kit(&Ed::new(2))];
@@ -312,7 +308,6 @@ fn a_directory_keeps_the_first_branch_it_saw() {
 /// The specification gives every scheme one key length. A log should not
 /// accept a signing key that no signature can ever match.
 #[test]
-#[ignore = "known gap: decoded keys are not length-checked"]
 fn a_log_refuses_a_key_of_the_wrong_length() {
     let first = Ed::new(7);
     let bad = PublicKey {

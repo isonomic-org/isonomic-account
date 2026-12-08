@@ -1,5 +1,15 @@
 # Progress
 
+## 8 Dec 2026, stress tests and two fixes
+
+- Stress, property and end-to-end tests for the key log, the check
+  function and its cache, and the recovery kit.
+- `Log::append` refuses to grow a log past `MAX_ENTRIES`, which `replay`
+  already refuses.
+- A log refuses an entry that adds a key of the wrong length for its scheme,
+  as the spec already says. Valid logs and `vectors/v1/` are unchanged.
+- `id_check::MAX_CACHED` is exported.
+
 ## 6 Dec 2026, the key log rule
 
 - Key log rule 4: a rotation key committed under both roles signs as a

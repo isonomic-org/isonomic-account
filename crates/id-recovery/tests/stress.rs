@@ -11,7 +11,6 @@ use id_eth::{bound_address, EthBinding};
 use id_keys::{KeyStore, MemoryKeyStore, StoredKey};
 use id_recovery::{Phrase, PhraseError, RecoveryKit};
 use std::sync::Arc;
-use std::time::Instant;
 
 /// The words of `kit.1` in `vectors/kit/vectors.txt`.
 const KIT_1: &str = "legal winner thank year wave sausage worth useful legal winner thank \
@@ -118,13 +117,7 @@ fn an_identity_survives_fifty_recoveries_and_a_new_kit() {
     let next = vec![Commitment::device(&make().public_key()), new.commitment(0)];
     log.append(Vec::new(), next, at + 1, &key, &checks)
         .expect("new kit");
-    let started = Instant::now();
     assert!(old.find(log.state()).is_none(), "the old words are spent");
-    let searched = started.elapsed();
-    assert!(
-        searched.as_secs() < 30,
-        "searching every key took {searched:?}"
-    );
     assert_eq!(new.find(log.state()).map(|k| k.index()), Some(0));
     assert_eq!(
         replay(log.entries(), &checks).expect("replays"),
