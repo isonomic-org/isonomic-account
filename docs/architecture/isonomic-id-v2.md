@@ -60,9 +60,9 @@ Rules for names, in docs, code and UI:
 - The person's ID, not the app ID, owns the person's data. An app acts only
   through grants.
 
-To confirm with the Capsule and Desktop owners: that an app ID is per
-installation and owned by the person. A publisher signing a release is a
-separate matter and uses the publisher's own ID.
+Whether an app ID is per installation and owned by the person is an open
+question (section 11). A publisher signing a release is a separate matter
+and uses the publisher's own ID.
 
 ## 3. The three designs compared
 
@@ -248,8 +248,9 @@ the old one signs), so that makers do not each invent one.
 
 ## 8. The chain side
 
-The detail is in `isonomic-id-v2-chain.md`. It assumes the key-log
-rules hold as the spec states them, so F1 comes first (section 10). In short:
+The detail is in `isonomic-id-v2-chain.md`. It builds on version 1's
+key-log rules as `docs/spec.md` states them, including rule 4: a key
+committed under both roles signs as a recovery key. In short:
 
 - **Step 1, on Base, version 1 formats.** The chain cannot check a log. An
   ID account is deployed by anyone with no key, and takes its first keys
@@ -258,7 +259,7 @@ rules hold as the spec states them, so F1 comes first (section 10). In short:
 - **Signing keys cannot change keys, on the account either.** A signer
   signs for the account and nothing more. Signers, commitments and the
   anchor change only by a statement that the rotation key signing a log
-  entry also signs, one per key (section 9). A device rotation key may
+  entry also signs, at most one per key (section 9). A device rotation key may
   only move the anchor forward and cannot touch recovery commitments; a
   recovery rotation key may replace anything. An anchor is such a
   statement, not a proof. A newcomer accepts a log only up to it.
@@ -288,15 +289,14 @@ be able to extend a version 1 log, so no ID is reissued.
 
 | # | Proposal | Why |
 | --- | --- | --- |
-| F1 | A key-log rule change | Details are published when the fix is released. |
-| F2 | Full single use of rotation keys; signing and rotation keys disjoint; owner-signed `ctl`; a bound on `at` | Closes the gaps between the rules and the intended one-use, disjoint-key model |
-| F3 | A `secp256k1` scheme for signing keys | Ethereum-only wallets as devices (section 5) |
-| F4 | A deterministic encoding for version 2 entries | A contract can decode them at a known cost (step 2). Version 1 entries stay "bytes as received". |
-| F5 | A binding scheme for the ID account whose check is address arithmetic | Section 8. Bindings are pluggable, so this is additive; listed here because it reads the proof field differently. |
+| F1 | Full single use of rotation keys; signing and rotation keys disjoint; owner-signed `ctl`; a bound on `at` | Closes the gaps between the rules and the intended one-use, disjoint-key model |
+| F2 | A `secp256k1` scheme for signing keys | Ethereum-only wallets as devices (section 5) |
+| F3 | A deterministic encoding for version 2 entries | A contract can decode them at a known cost (step 2). Version 1 entries stay "bytes as received". |
+| F4 | A binding scheme for the ID account whose check is address arithmetic | Section 8. Bindings are pluggable, so this is additive; listed here because it reads the proof field differently. |
 
 **"Used once".** A rotation key signs exactly one log
-entry, and alongside it may sign exactly one chain statement (section 8).
-It signs nothing else. `docs/spec.md` now says so. No format changes. F2
+entry, and alongside it may sign at most one chain statement (section 8).
+It signs nothing else. `docs/spec.md` now says so. No format changes. F1
 enforces the same rule in the log. In step 2 statements end.
 
 One naming question: `did:iso` may be read as belonging
@@ -306,8 +306,8 @@ it cannot be changed.
 
 ## 10. Order of work
 
-1. The security fix (F1). The recovery kit is built (`id-recovery`, issue
-   14) with Ed25519 recovery keys (`vectors/kit/`); section 8 allows for it.
+1. The recovery kit. It is built (`id-recovery`, issue 14) with Ed25519
+   recovery keys (`vectors/kit/`); section 8 allows for it.
 2. Decide the factory, the fixed proxy and the deterministic deployer. Bind
    nothing until they are pinned.
 3. Registry and ID account on Base (step 1), after measuring first

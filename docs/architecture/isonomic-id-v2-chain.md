@@ -3,8 +3,9 @@
 Section 8 of `isonomic-id-v2.md`, kept in its own file for the size limit. A
 proposal, like the rest: no chain code exists yet. The recovery kit does.
 
-Everything here assumes the key-log rules hold as the spec states them,
-which is why F1 comes first in the order of work.
+Everything here builds on version 1's key-log rules as `docs/spec.md`
+states them, including rule 4: a key committed under both roles signs as a
+recovery key.
 
 ## Step 1: on Base, version 1 formats
 
@@ -45,13 +46,13 @@ signing key never changes keys, on the account as in the log:
   and leave the recovery commitments as they are (spec rule 4). A recovery
   rotation key may set any position and head. No signer may be a key the
   account holds a commitment to, so the two kinds cannot mix here even
-  before F2 forbids it in the log. The account then replaces its
+  before F1 forbids it in the log. The account then replaces its
   signers and commitments and writes the anchor. The key that signed is not
   accepted again (spec rule 3).
-- **Exactly one statement per rotation key.** The spec's "used once" is
-  one log entry and, alongside it, exactly one chain statement (main
+- **At most one statement per rotation key.** The spec's "used once" is
+  one log entry and, alongside it, at most one chain statement (main
   document, section 9). So a key signs the statement for the entry it
-  signs and no other, and never one per chain: a second chain gets its key
+  signs or none at all, and never one per chain: a second chain gets its key
   state by copy (main document, section 6), not by a new statement. The kit
   keeps no state and derives the same key again, so the account records each
   key's statement and refuses a second one. A kit key may sign only its
@@ -78,7 +79,7 @@ signing key never changes keys, on the account as in the log:
   slow, cost to measure. The same entry should commit to P-256 rotation
   keys, so it is slow once; (c) otherwise it has an address and no usable
   account. The owner named in `ctl` is not used: the log does not prove it
-  until F2 (main document, section 9).
+  until F1 (main document, section 9).
 - **Registry.** `ID → (position, head, role of the writer, block)`. Only the
   ID account writes its own entry, and only when it accepts a statement. A
   recovery rotation key may write any head, so a wrong one, even one that
@@ -87,9 +88,10 @@ signing key never changes keys, on the account as in the log:
 - **What a verifier does.** It always verifies the log bytes itself, then
   compares. A newcomer accepts a log only up to the anchored head: later
   entries are unconfirmed, because a forged branch can extend an old
-  anchor. A host that has pinned a head (`Directory::pin_head`) treats a different anchor as a fork: it reports it and switches
-  nothing. Anyone holding the log can also check that the account's signers
-  are the log's signing keys.
+  anchor. A host that has pinned a head (with the proposed `pin_head` in
+  the directory, main document, section 10) treats a different anchor as a
+  fork: it reports it and switches nothing. Anyone holding the log can also
+  check that the account's signers are the log's signing keys.
 - **What is left of the forged-branch gap.** A forger must now anchor the
   branch, which takes an unused rotation key the account holds a commitment
   to. A signing key alone anchors nothing. A thief with an unlocked device
