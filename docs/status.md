@@ -81,6 +81,14 @@ grant chain, as bytes, with the IDs, the Ethereum address and the decisions
 they must produce. Every later version must reproduce them. A change to any
 of these needs `needs-master`.
 
+One rule changed after the freeze. Omar approved it on 6 Dec 2026 as a
+version 1 change with no new version number, because nothing had shipped on
+version 1: a rotation key committed under both roles signs as a recovery key,
+whatever the order of its commitments (spec, key log rule 4). Before, the
+first commitment alone decided the role. The earlier vectors are unchanged;
+`vectors.txt` gained a `dual` log, a person whose rotation key is committed
+under both roles and replaces the recovery commitment.
+
 ## Built
 
 | Crate | State |

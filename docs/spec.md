@@ -7,6 +7,11 @@ decode and verify them to the same answers (`crates/id-check/tests/vectors.rs`).
 A change to a format, the ID rule or the check function needs the label
 `needs-master`.
 
+One rule changed after the freeze, on 6 Dec 2026, with no new version number
+because nothing had shipped on version 1: a rotation key committed under both
+roles signs as a recovery key (rule 4 of the key log). The frozen bytes
+verify as before, and the `dual` lines in the vectors pin the rule.
+
 ## Principals
 
 A principal is anything that can hold authority. Version 1 has three kinds
@@ -95,7 +100,8 @@ Rules a log must pass:
    key that entry committed to.
 3. An entry may not commit again to the key that signed it.
 4. Only a recovery key may change which recovery keys are committed. A
-   stolen device cannot lock the recovery kit out.
+   stolen device cannot lock the recovery kit out. A key committed under
+   both roles signs as a recovery key.
 5. A binding is accepted only when a checker for its scheme verifies the
    account's signature. It cannot be in the first entry.
 6. At most 4096 entries.
