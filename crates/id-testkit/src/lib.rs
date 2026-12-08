@@ -7,9 +7,9 @@
 //! gives the same key and the same signatures on every run. That is what
 //! makes frozen test vectors possible. Nothing here is fit for real keys.
 
-use id_check::{VersionedWorld, World};
+use id_check::{Approvals, VersionedWorld, World};
 use id_core::{Digest, KeyResolver, PrincipalId, PublicKey, Signer, Timestamp};
-use id_grants::{GrantId, Revocations};
+use id_grants::{ApprovalId, GrantId, Revocations};
 use id_keys::{KeyStore, MemoryKeyStore, StoredKey};
 use id_resource::{ResourceId, ResourceLookup, ResourceMeta};
 use std::collections::{BTreeMap, BTreeSet};
@@ -54,6 +54,7 @@ pub struct TestWorld {
     resources: BTreeMap<ResourceId, ResourceMeta>,
     spent: BTreeMap<(GrantId, String), u64>,
     members: BTreeSet<(PrincipalId, PrincipalId)>,
+    used: BTreeSet<ApprovalId>,
     next_resource: u64,
     version: u64,
 }
@@ -74,6 +75,7 @@ impl TestWorld {
             resources: BTreeMap::new(),
             spent: BTreeMap::new(),
             members: BTreeSet::new(),
+            used: BTreeSet::new(),
             next_resource: 1,
             version: 0,
         }
@@ -147,9 +149,20 @@ impl TestWorld {
         *self.spent.entry((grant, unit.to_string())).or_default() += amount;
     }
 
+    /// Records an approval as used. Returns false if it already was.
+    pub fn use_approval(&mut self, id: ApprovalId) -> bool {
+        self.used.insert(id)
+    }
+
     /// Makes `who` a member of `group`.
     pub fn add_member(&mut self, who: &PrincipalId, group: &PrincipalId) {
         self.members.insert((who.clone(), group.clone()));
+    }
+}
+
+impl Approvals for TestWorld {
+    fn is_used(&self, id: &ApprovalId) -> bool {
+        self.used.contains(id)
     }
 }
 

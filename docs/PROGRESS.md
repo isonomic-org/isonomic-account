@@ -1,5 +1,16 @@
 # Progress
 
+## 8 Dec 2026, signed approvals
+
+- `id_grants::Approval`: a signed approval of one "ask first" use, under
+  the domain `approval`, with its ID from the payload.
+- `id_check::verify_approval` checks one against a request: signature and
+  current key, expiry, an approver upstream of the restriction, the exact
+  holder, action, resource and chain, a cost ceiling in the same unit, and
+  not used before. `Approvals::is_used` is the host's record of used
+  approvals; `TestWorld` keeps one.
+- The check function, the grant format and `vectors/v1/` are unchanged.
+
 ## 8 Dec 2026, stress tests and two fixes
 
 - Stress, property and end-to-end tests for the key log, the check

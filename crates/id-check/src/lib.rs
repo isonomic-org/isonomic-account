@@ -27,8 +27,10 @@
 //! the same chain many times, such as the broker for one app session, uses a
 //! [`ChainCache`] so that only the first check pays for them.
 
+mod approval;
 mod cache;
 
+pub use approval::{approvers, verify_approval, ApprovalError, Approvals};
 pub use cache::{ChainCache, VersionedWorld, MAX_CACHED};
 
 use id_core::{KeyResolver, PrincipalId, Timestamp};
@@ -104,7 +106,8 @@ pub struct Context {
     /// What this use will cost, if it costs anything.
     pub cost: Option<Cost>,
     /// True when a person has approved exactly this use. The caller must
-    /// have verified that approval; a model's say-so does not count.
+    /// have verified that approval with [`verify_approval`] and recorded it
+    /// as used; a model's say-so does not count.
     pub approved: bool,
 }
 

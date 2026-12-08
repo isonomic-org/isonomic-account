@@ -16,8 +16,10 @@
 //!   cannot be judged from two grants alone (one folder inside another), a
 //!   link that names something its parent did not cover grants nothing.
 
+mod approval;
 mod verify;
 
+pub use approval::{Approval, ApprovalId, SignedApproval, APPROVAL_DOMAIN, APPROVAL_VERSION};
 pub use verify::{verify_chain, Authority, GrantError, Revocations, Widening};
 
 use id_core::{from_cbor, to_cbor, Digest, Error, PrincipalId, Signed, Signer, Timestamp};

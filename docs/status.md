@@ -153,7 +153,13 @@ Newest first; the kit decisions of 6 Dec 2026 are lettered.
 13. **A signing key must be current at check time.**
 14. **No policy engine in version 1.** Membership is one lookup.
 15. **Derived data** needs read access to every source.
-16. **Purity.** A test fails when a package outside `docs/deps-allow.txt`
+16. **Approval of an "ask first" use is a signed, one-use format of its
+    own.** It names one holder, action, resource and chain, a cost ceiling
+    and an expiry, and is signed by a principal upstream of the restriction.
+    The host verifies it and records it as used before it sets the
+    request's approval flag, so neither the grant format nor the check
+    function changes.
+17. **Purity.** A test fails when a package outside `docs/deps-allow.txt`
     enters `Cargo.lock`.
 
 ## The gate
@@ -232,8 +238,10 @@ gives a kit whose words parse back to it.
 - The kit document that isonomic-sdk's `identity.kit_*` calls carry (the ID,
   the log, a fingerprint) is the engine's; this crate supplies the words and
   the keys.
-- The approval a person gives for an "ask first" grant is a flag on the
-  request. It becomes a one-use grant when the agent host adopts this crate.
+- The check function still reads approval as a flag on the request. A host
+  sets it only for a signed approval that passes `verify_approval` and that
+  it has recorded as used. Having the check function verify the approval
+  itself would change the check function, which needs `needs-master`.
 - Transfer of an agent between owners is recorded but not yet verified
   against both owners.
 - No account factory is pinned, so no smart-account address is bound.
