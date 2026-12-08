@@ -1,6 +1,6 @@
 # Status
 
-Updated 6 Dec 2026.
+Updated 8 Dec 2026.
 
 ## Handoff
 
@@ -26,8 +26,8 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
   as principals), isonomic-cells (a Cell runs under a grant chain; replaces
   Cells decision 6). Answer their questions; do not change the frozen formats
   to suit them without `needs-master`.
-- **Issue 14:** the recovery kit is built (`id-recovery`, below). What it
-  still waits for is listed under Open.
+- **Issue 14:** the recovery kit is built (`id-recovery`, below). The
+  small items left around it are listed under "Open" at the end of this file.
 - **Issue 15:** signed checkpoints for data.
 - **Not decided:** the account factory, so no smart-account address is bound.
 - **Owed in internal plans, not this repo:** Desktop architecture §8 (the ID
@@ -224,11 +224,6 @@ signature check are covered by the unit tests, not by fuzzing.
 ## Open
 
 - Signed checkpoints for data are issue 15.
-- **The kit can still be locked out by a stolen device rotation key**, which
-  commits to the kit's fingerprint a second time with the role `device`; the
-  kit then signs as a device and can neither keep nor rotate itself. Refusing
-  duplicate fingerprints in `next` closes it. That is a change to the key-log
-  rules, so it needs `needs-master`; nothing here changes them.
 - `Log::create` still accepts a person with no recovery commitment. Such an
   identity has no kit.
 - The `phrase` fuzz target builds but has not had its ten minutes.
