@@ -182,7 +182,8 @@ pub struct Entry {
 pub enum LogError {
     Empty,
     TooLong,
-    /// The entry does not decode, or has the wrong version or position.
+    /// The entry does not decode, has the wrong version or position, or adds
+    /// a key whose length does not match its scheme.
     Malformed(u64),
     BadSignature(u64),
     /// The entry does not follow the one before it.

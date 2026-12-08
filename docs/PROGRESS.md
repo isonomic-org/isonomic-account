@@ -7,7 +7,7 @@
 - `Log::append` refuses to grow a log past `MAX_ENTRIES`, which `replay`
   already refuses.
 - A log refuses an entry that adds a key of the wrong length for its scheme,
-  as the spec already says. Valid logs and `vectors/v1/` are unchanged.
+  using the lengths in the spec's key table. Valid logs and `vectors/v1/` are unchanged.
 - `id_check::MAX_CACHED` is exported.
 
 ## 6 Dec 2026, the key log rule

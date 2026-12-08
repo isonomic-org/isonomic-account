@@ -317,10 +317,19 @@ fn a_log_refuses_a_key_of_the_wrong_length() {
     let made = Log::create(
         Kind::Person,
         None,
-        vec![Op::add(first.public_key()), Op::add(bad)],
+        vec![Op::add(first.public_key()), Op::add(bad.clone())],
         vec![dev(&Ed::new(8))],
         0,
         &first,
     );
-    assert!(made.is_err(), "a 3-byte P-256 key was accepted");
+    assert_eq!(made.err(), Some(LogError::Malformed(0)));
+
+    // The same key added in a later entry is refused there, and the log
+    // stays as it was.
+    let (mut log, rotation) = long_log(3);
+    let before = log.state().clone();
+    let next = vec![dev(&Ed::new(99_999)), kit(&Ed::new(2))];
+    let added = log.append(vec![Op::add(bad)], next, u64::MAX, &rotation, &[]);
+    assert_eq!(added.err(), Some(LogError::Malformed(3)));
+    assert_eq!(*log.state(), before);
 }
