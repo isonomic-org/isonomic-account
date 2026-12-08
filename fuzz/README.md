@@ -1,6 +1,6 @@
 # Fuzzing
 
-Four targets, each built to never panic on any input:
+Five targets, each built to never panic on any input:
 
 | Target | Input | What it exercises |
 | --- | --- | --- |
@@ -8,8 +8,9 @@ Four targets, each built to never panic on any input:
 | `key_log` | Length-prefixed entries | Replaying a key log with Ethereum bindings checked; offering it to a directory twice |
 | `grant_chain` | Length-prefixed grants | Decoding grants and verifying the chain |
 | `grant_logic` | Length-prefixed grant bodies | Each body is signed again by its issuer's test key, so the chain rules behind the signature check are reached. Also asserts the cached check always equals the plain one. |
+| `phrase` | Any text | Reading a recovery phrase; a phrase that parses gives a kit whose words parse back to it |
 
-Each input is cut into parts by a two-byte big-endian length before each part.
+Except for `phrase`, each input is cut into parts by a two-byte big-endian length before each part.
 
 Run one for ten minutes, from this folder:
 
