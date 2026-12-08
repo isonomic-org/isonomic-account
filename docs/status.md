@@ -1,6 +1,6 @@
 # Status
 
-Updated 6 Dec 2026.
+Updated 8 Dec 2026.
 
 ## Handoff
 
@@ -216,11 +216,7 @@ signature check are covered by the unit tests, not by fuzzing.
 ## Open
 
 - Signed checkpoints for data are issue 15.
-- **The kit can still be locked out by a stolen device rotation key**, which
-  commits to the kit's fingerprint a second time with the role `device`; the
-  kit then signs as a device and can neither keep nor rotate itself. Refusing
-  duplicate fingerprints in `next` closes it. That is a change to the key-log
-  rules, so it needs `needs-master`; nothing here changes them.
+- Key-log rule hardening in progress.
 - `Log::create` still accepts a person with no recovery commitment. Such an
   identity has no kit.
 - The `phrase` fuzz target builds but has not had its ten minutes.
