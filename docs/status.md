@@ -107,6 +107,10 @@ under both roles and replaces the recovery commitment.
 
 Newest first; the kit decisions of 6 Dec 2026 are lettered.
 
+- **An owner's agreement to a move is a signed consent beside the log**
+  (8 Dec 2026). It names the agent, the owner before and after, and the
+  exact entry. A move nobody agreed to leaves the verified owner where it
+  was, so the key log and its rules do not change.
 - **Approval of an "ask first" use is a signed, one-use format of its own**
   (8 Dec 2026). It names one caller, action, resource and chain, a cost
   ceiling and an expiry, and is signed by a principal upstream of the
@@ -139,8 +143,8 @@ Newest first; the kit decisions of 6 Dec 2026 are lettered.
    evict it without a fork.
 4. **A device is a key, not a principal.** It has no log of its own.
 5. **Agents and apps have their own logs**, naming their owner. Moving one to
-   a new owner is one entry. Checking that both owners agreed is not built
-   yet: it needs both owners' logs and belongs to the engine.
+   a new owner is one entry. That both owners agreed is shown by their
+   signed consents, read beside the log by `transfer::verify_ownership`.
 6. **Bindings are checked by a pluggable checker.** `id-core` knows no
    scheme; a log with a binding does not verify unless a checker for its
    scheme is present.
@@ -242,8 +246,9 @@ gives a kit whose words parse back to it.
   sets it only for a signed approval that passes `verify_approval` and that
   it has recorded as used. Having the check function verify the approval
   itself would change the check function, which needs `needs-master`.
-- Transfer of an agent between owners is recorded but not yet verified
-  against both owners.
+- `Directory` and the check function take an agent's owner from its log,
+  as before. A host that needs the owners' agreement calls
+  `transfer::verify_ownership` and keeps its answer.
 - No account factory is pinned, so no smart-account address is bound.
 - `MacKeyStore` makes P-256 keys in the secure chip only for a program
   signed with a keychain entitlement. A test binary is not, so it falls back

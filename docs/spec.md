@@ -118,6 +118,54 @@ unlocked device can show a forged branch to a verifier that has never seen
 the real log. Publishing the latest entry's digest (`State::head`) to a chain
 closes that. This library defines the digest; it publishes nothing.
 
+## Ownership of agents and apps
+
+An agent's or app's log names its owner (`ctl`), and a move to a new owner
+is one entry, signed by the agent's own rotation key. The log shows what is
+claimed. Whether the owners agreed is a separate answer beside the log: the
+key log and its rules above do not change, and a log that verifies still
+verifies.
+
+A consent is an owner's signed agreement to one change of owner, in the
+envelope under the domain `transfer`. Its ID is the digest of its payload.
+It is not part of the frozen version 1 formats.
+
+| Field | Meaning |
+| --- | --- |
+| `v` | Version, 1 |
+| `iss` | Who agrees: the owner before or the owner after |
+| `sub` | The agent or app |
+| `from` | The verified owner before. Absent when there was none. |
+| `to` | The owner after |
+| `entry` | The ID of the log entry that makes the change |
+
+Naming the entry pins everything it does, including the rotation keys it
+commits to, and makes the consent good for that entry only. To get the ID
+before publishing, the agent drafts the entry on a copy of its log.
+
+`transfer::verify_ownership(log, consents, keys, now, checks)` verifies the log and
+reports the owner it claims, the verified owner, and every move with who
+agreed:
+
+1. An entry is a move when it names an owner (the first entry's `ctl`, or a
+   `ctl` change) and leaves the log naming someone other than the verified
+   owner. Several changes in one entry count as their result.
+2. A move from a verified owner needs that owner's consent and the new
+   owner's. A move with no verified owner before, such as the first entry,
+   needs the new owner's only.
+3. A move without the consents it needs leaves the verified owner where it
+   was. The verified owner can still move the agent later.
+4. A consent counts when it is version 1, its signature verifies, its key
+   speaks for its issuer at `now`, and it names this agent, this entry, and
+   this `from` and `to`. Other consents are ignored, so a stray one never
+   blocks a good one. Only the first 64 are read.
+
+As for grants, a consent's key must be current when it is checked. A host
+checks a move when it first sees it and keeps the answer, since an owner's
+keys may change later; a verifier that comes later may be unable to check an
+old move. An owner who has lost a device recovers it with the kit and then
+signs. Nothing stands in for an owner who does not sign.
+
 ## Ethereum
 
 `id-eth` is arithmetic only.

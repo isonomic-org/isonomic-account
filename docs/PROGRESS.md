@@ -1,5 +1,15 @@
 # Progress
 
+## 8 Dec 2026, ownership of agents
+
+- `id_core::transfer`: a signed consent to one change of owner, under the
+  domain `transfer`, pinned to the log entry that makes it.
+- `verify_ownership` reads an agent's log with consents and reports the
+  owner the log claims, the verified owner, and every move with who agreed.
+  A move needs the consent of the verified owner before and of the owner
+  after; one without them does not move the verified owner.
+- The key log, its rules and `vectors/v1/` are unchanged.
+
 ## 8 Dec 2026, signed approvals
 
 - `id_grants::Approval`: a signed approval of one "ask first" use, under
