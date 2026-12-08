@@ -4,7 +4,7 @@
 //! The approval: a signed "yes" to one use of an "ask first" grant.
 //!
 //! When a chain says "ask first", a principal upstream of that restriction
-//! signs an approval for exactly one use: this holder, this action, this
+//! signs an approval for exactly one use: this caller, this action, this
 //! resource, under this chain, before this time and within this cost. The
 //! host checks it (`id_check::verify_approval`), records it as used, and
 //! only then sets the request's `approved` flag.
@@ -36,7 +36,7 @@ pub struct Approval {
     /// Who may make the approved request: the caller. For a chain issued to
     /// a team, the member who calls, not the team.
     #[serde(rename = "aud")]
-    pub holder: PrincipalId,
+    pub caller: PrincipalId,
     /// The action approved.
     #[serde(rename = "act")]
     pub action: Action,
@@ -64,7 +64,7 @@ impl Approval {
     /// An approval of one use, valid until `expires`, with no cost allowed.
     pub fn new(
         issuer: PrincipalId,
-        holder: PrincipalId,
+        caller: PrincipalId,
         action: Action,
         resource: ResourceId,
         leaf: GrantId,
@@ -78,7 +78,7 @@ impl Approval {
         Approval {
             version: APPROVAL_VERSION,
             issuer,
-            holder,
+            caller,
             action,
             resource,
             leaf,

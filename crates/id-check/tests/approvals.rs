@@ -182,7 +182,7 @@ fn the_approval_binds_holder_action_resource_and_chain() {
     );
     assert_eq!(
         verify(&request(&s.sub, &network, &s.doc, &two, Context::at(NOW))),
-        Err(ApprovalError::WrongHolder)
+        Err(ApprovalError::WrongCaller)
     );
 
     // The same holder, action and resource under another chain.
@@ -471,7 +471,7 @@ fn a_chain_issued_to_a_team_is_approved_for_the_member_who_calls() {
     );
     assert_eq!(
         verify_approval(&req, &for_team, &s.world, &s.world),
-        Err(ApprovalError::WrongHolder)
+        Err(ApprovalError::WrongCaller)
     );
 }
 

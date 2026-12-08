@@ -55,7 +55,7 @@ pub enum ApprovalError {
     /// The approval is in a version this crate does not read.
     UnsupportedVersion,
     /// The approval is for someone other than the caller.
-    WrongHolder,
+    WrongCaller,
     /// The approval is for another action.
     WrongAction,
     /// The approval is for another resource.
@@ -132,8 +132,8 @@ pub fn verify_approval(
     if body.issuer == *request.principal || !approvers(request.proof).contains(&body.issuer) {
         return Err(ApprovalError::NotAnApprover);
     }
-    if body.holder != *request.principal {
-        return Err(ApprovalError::WrongHolder);
+    if body.caller != *request.principal {
+        return Err(ApprovalError::WrongCaller);
     }
     if body.action != *request.action {
         return Err(ApprovalError::WrongAction);

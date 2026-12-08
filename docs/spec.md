@@ -288,11 +288,11 @@ when:
 6. A request with a cost has a `max` in the same unit that covers it.
 7. It has not been used (`Approvals::is_used`).
 
-An approval is good for one use. Before it acts, the host records its ID
-as used in one insert-if-absent step; if the ID was already there, the
-approval is used and the host stops. It keeps the record until the approval
-or the chain expires, whichever is first. The approval covers reading the sources of derived data within the
-same request.
+An approval is good for one use. Before it acts, the host records its ID as
+used in one insert-if-absent step; if the ID was already there, the approval
+is used and the host stops. It keeps the record until the approval or the
+chain expires, whichever is first. The approval covers reading the sources
+of derived data within the same request.
 
 ### Checking the same chain again
 
