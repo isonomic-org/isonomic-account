@@ -1,6 +1,6 @@
 # Status
 
-Updated 6 Dec 2026.
+Updated 8 Dec 2026.
 
 ## Handoff
 
@@ -26,8 +26,8 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
   as principals), isonomic-cells (a Cell runs under a grant chain; replaces
   Cells decision 6). Answer their questions; do not change the frozen formats
   to suit them without `needs-master`.
-- **Issue 14:** the recovery kit is built (`id-recovery`, below). What it
-  still waits for is listed under Open.
+- **Issue 14:** the recovery kit is built (`id-recovery`, below). The
+  small items left around it are listed under "Open" at the end of this file.
 - **Issue 15:** signed checkpoints for data.
 - **Not decided:** the account factory, so no smart-account address is bound.
 - **Owed in internal plans, not this repo:** Desktop architecture §8 (the ID
@@ -80,6 +80,14 @@ device, Ethereum binding, recovery), an agent and a subagent, and a two-link
 grant chain, as bytes, with the IDs, the Ethereum address and the decisions
 they must produce. Every later version must reproduce them. A change to any
 of these needs `needs-master`.
+
+One rule changed after the freeze. Omar approved it on 6 Dec 2026 as a
+version 1 change with no new version number, because nothing had shipped on
+version 1: a rotation key committed under both roles signs as a recovery key,
+whatever the order of its commitments (spec, key log rule 4). Before, the
+first commitment alone decided the role. The earlier vectors are unchanged;
+`vectors.txt` gained a `dual` log, a person whose rotation key is committed
+under both roles and replaces the recovery commitment.
 
 ## Built
 
@@ -216,11 +224,6 @@ signature check are covered by the unit tests, not by fuzzing.
 ## Open
 
 - Signed checkpoints for data are issue 15.
-- **The kit can still be locked out by a stolen device rotation key**, which
-  commits to the kit's fingerprint a second time with the role `device`; the
-  kit then signs as a device and can neither keep nor rotate itself. Refusing
-  duplicate fingerprints in `next` closes it. That is a change to the key-log
-  rules, so it needs `needs-master`; nothing here changes them.
 - `Log::create` still accepts a person with no recovery commitment. Such an
   identity has no kit.
 - The `phrase` fuzz target builds but has not had its ten minutes.
