@@ -23,9 +23,9 @@ Issues 7, 8, 9, 14, 15 and 17 are closed.
   grants and `ChainCache`; it has started, at `d39a507`), isonomic-harness
   (agents as principals), and one other component (running under a grant
   chain). Updates to the first two, pinned at `b16468e` with signed approvals
-  and owners' consents, are proposed in isonomic-capsule #139 and isonomic-
-  harness #119. Answer their questions; do not change the frozen formats to
-  suit them without `needs-master`.
+  and owners' consents, are proposed in isonomic-capsule #139 and
+  isonomic-harness #119. Answer their questions; do not change the frozen
+  formats to suit them without `needs-master`.
 - **Issue 14:** the recovery kit is built (`id-recovery`, below). The
   small items left around it are listed under "Open" at the end of this file.
 - **Issue 15:** signed checkpoints for data are built (`id-stream`, specified
