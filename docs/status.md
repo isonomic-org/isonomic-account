@@ -1,31 +1,31 @@
 # Status
 
-Updated 8 Dec 2026.
+Updated 9 Dec 2026.
 
-## Handoff
+## Summary
 
-This repository changes owner on 15 Nov 2026. The gate is closed and version 1
-is frozen. This section is what the next owner needs; the rest of the file is
-the detailed state.
+Version 1 has been frozen since 15 Nov 2026. This section is the state in
+brief; the rest of the file has the detail.
 
 **Done.** Key-log identities, grants, the check function with a cache of
 verified chains, the Ethereum binding, the Mac key store (tested on the Intel
-Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
-#25; issues 7, 8, 9 and 17 are closed.
+Mac), fuzzing, frozen reference bytes, and `--locked` CI. Since then: the
+recovery kit, signed approvals for "ask first", owners' consents to moving an
+agent, and streams with signed checkpoints, none of which changes version 1.
+Issues 7, 8, 9, 14, 15 and 17 are closed.
 
 **Open.**
 
-- **isonomic-sdk #23** (open, not ours to merge): starts that repo's
-  `docs/requests.md` and asks for `permission_denied` and `approval_required`
-  wire errors. Its CI fails on the SDK's own fixture check (the `xtask` step
-  reports a transcript difference in `presets`, `artifacts`, `sessions` and
-  `approvals` lines), which a Markdown file cannot cause. A comment there asks
-  the SDK owner to merge it once their CI is green. Follow up if it stalls.
-- **Adoption requests**, all open and pinned to `d39a507`: isonomic-capsule R7
-  (the engine adopts IDs, grants and `ChainCache`), isonomic-harness (agents
-  as principals), and one other component (running under a grant chain).
-  Answer their questions; do not change the frozen formats to suit them
-  without `needs-master`.
+- **isonomic-sdk**: the request for `permission_denied` and
+  `approval_required` wire errors (isonomic-sdk #23, merged) is accepted and
+  scheduled after that repository's version 1.
+- **Adoption requests**, open: isonomic-capsule R7 (the engine adopts IDs,
+  grants and `ChainCache`; it has started, at `d39a507`), isonomic-harness
+  (agents as principals), and one other component (running under a grant
+  chain). The first two were brought up to date on 9 Dec 2026: pinned at
+  `b16468e`, with signed approvals and owners' consents (isonomic-capsule
+  #139, isonomic-harness #119). Answer their questions; do not change the
+  frozen formats to suit them without `needs-master`.
 - **Issue 14:** the recovery kit is built (`id-recovery`, below). The
   small items left around it are listed under "Open" at the end of this file.
 - **Issue 15:** signed checkpoints for data are built (`id-stream`, specified
@@ -160,7 +160,7 @@ Newest first; the kit decisions of 6 Dec 2026 are lettered.
 16. **Purity.** A test fails when a package outside `docs/deps-allow.txt`
     enters `Cargo.lock`.
 
-## The gate
+## Version 1 checklist
 
 | Item | State |
 | --- | --- |
@@ -172,7 +172,7 @@ Newest first; the kit decisions of 6 Dec 2026 are lettered.
 | Private keys stay in the key store; macOS store tested on the Intel Mac | Done. On the Intel Mac, P-256 and Ed25519 keys were made in the login keychain, signed, verified and destroyed. A test build may not use the secure chip, so P-256 fell back to the keychain, as designed. Rerun with `cargo test -p id-keys --test macos -- --ignored --nocapture`. |
 | Timings on the Intel Mac; three-link grant chain under 1 ms | Done. 256 µs for a first check and 7.2 µs from the cache on the Intel Mac. |
 | Decoders fuzzed for ten minutes | Done: five targets, ten minutes each, no failure. See below. |
-| Requests filed with the engine, harness, SDK and one other component | Done: isonomic-capsule R7, and requests to the others, all pinned to `d39a507`. |
+| Requests filed with the engine, harness, SDK and one other component | Done: isonomic-capsule R7, and requests to the others, pinned to `d39a507`; updated to `b16468e` on 9 Dec 2026. |
 
 ## Timings
 
