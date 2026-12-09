@@ -1,5 +1,14 @@
 # Progress
 
+## 9 Dec 2026, fuzzing the new formats
+
+- Three fuzz targets, ten minutes each, no failure: `signed_formats`
+  (approvals, consents and checkpoints decoded and read back), `ownership`
+  (`verify_ownership` against a plain model, and never verified with fewer
+  consents) and `stream` (rows and checkpoints).
+- `transfer_model`: the same ownership model over 100 random histories, in
+  the normal tests.
+
 ## 9 Dec 2026, adoption requests
 
 - Updates to the engine and agent host requests proposed: pinned at

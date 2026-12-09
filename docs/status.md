@@ -222,6 +222,9 @@ and no sanitizer (this workspace forbids `unsafe`). How to run them is in
 | `grant_chain`: grants decoded and the chain verified | 65.0 million | 0 |
 | `grant_logic`: mutated grants signed again, checked plain and cached | 9.9 million | 0 |
 | `phrase`: any text read as a recovery phrase, kits read back | 349.2 million | 0 |
+| `signed_formats`: approvals, consents and checkpoints decoded and read back | 22.2 million | 0 |
+| `ownership`: agents' logs and consents held to a plain model | 107,934 | 0 |
+| `stream`: rows chained, checkpoints verified from every head, any change refused | 927,916 | 0 |
 
 Random bytes almost never carry a valid signature, so the first three
 targets mostly test decoding and stop at the signature check. `grant_logic`
@@ -230,7 +233,11 @@ scope, budget and delegation rules are reached, and it asserts that the cached
 check always gives the plain check's answer. The key-log rules behind the
 signature check are covered by the unit tests, not by fuzzing. `phrase`
 reads any text as a recovery phrase and checks that a phrase that parses
-gives a kit whose words parse back to it.
+gives a kit whose words parse back to it. `ownership` builds real agents'
+logs and signed consents, and holds `verify_ownership` to a plain model of
+which moves need whose consent; it also checks that leaving out any one
+consent never produces verification. The same model runs over 100 random
+histories in `crates/id-core/tests/transfer_model.rs` on every CI run.
 
 ## Open
 
