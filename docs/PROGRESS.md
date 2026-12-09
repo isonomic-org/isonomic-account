@@ -111,4 +111,4 @@
 - `id-check`: the check function. `id-testkit`: principals, world, clock.
 - `spikes/root`: a smart-account root (two variants) and a key-log root run
   through the same ten tests, with timings. 28 tests across the workspace.
-- Decision memo written and sent to Omar.
+- The root decision: an identity is rooted in a key log.

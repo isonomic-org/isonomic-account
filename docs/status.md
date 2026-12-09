@@ -23,8 +23,7 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
   the SDK owner to merge it once their CI is green. Follow up if it stalls.
 - **Adoption requests**, all open and pinned to `d39a507`: isonomic-capsule R7
   (the engine adopts IDs, grants and `ChainCache`), isonomic-harness (agents
-  as principals), isonomic-cells (a Cell runs under a grant chain; replaces
-  Cells decision 6). Answer their questions; do not change the frozen formats
+  as principals), isonomic-cells (a Cell runs under a grant chain). Answer their questions; do not change the frozen formats
   to suit them without `needs-master`.
 - **Issue 14:** the recovery kit is built (`id-recovery`, below). The
   small items left around it are listed under "Open" at the end of this file.
@@ -41,10 +40,8 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
 - **Frozen formats.** The ID rule, key log, grant format and check function
   change only with the `needs-master` label. Never edit
   `vectors/v1/vectors.txt` by hand; a new format version gets `vectors/v2/`.
-- **Commits and pull requests** are authored as Omar Qadmiri
-  (omar@isonomic.com). No tool attribution or working notes in messages,
-  pull requests, issues, code or docs; name no third party; CI fails if the
-  older product name appears anywhere, history included.
+- **Names.** CI fails if the older product name appears anywhere, history
+  included.
 - **CI.** `main` is protected by org rulesets: pull requests only, merged
   once green. Pull requests and pushes to `main` run on Linux only; macOS
   is added only on manual and scheduled runs, and `ci.yml` has neither
@@ -202,8 +199,7 @@ Linux, arm64): chaining 10,000 rows takes 2.6 ms, signing one checkpoint
 
 The Intel figures are from a second run on 15 Nov. The first run, on a busy
 machine, took 1499 µs for a first chain check, over the target; that is why
-verified chains are cached, as the design expects: the broker verifies a chain
-once per session, and `ChainCache` makes every later check a few microseconds.
+verified chains are cached: the broker verifies a chain once per session, and `ChainCache` makes every later check a few microseconds.
 
 To measure again on the Intel Mac, from a checkout:
 
