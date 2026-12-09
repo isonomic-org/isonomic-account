@@ -31,10 +31,17 @@ fn scene() -> &'static Scene {
     static SCENE: OnceLock<Scene> = OnceLock::new();
     SCENE.get_or_init(|| {
         let mut world = TestWorld::new();
-        let owners = ["a", "b", "c", "d"].iter().map(|n| world.principal(n)).collect();
+        let owners = ["a", "b", "c", "d"]
+            .iter()
+            .map(|n| world.principal(n))
+            .collect();
         let memory = MemoryKeyStore::new();
         let handles: Vec<_> = (0..=ENTRIES as u8 + 1)
-            .map(|n| memory.insert_ed25519_seed(&format!("k{n}"), &[n; 32]).expect("seed"))
+            .map(|n| {
+                memory
+                    .insert_ed25519_seed(&format!("k{n}"), &[n; 32])
+                    .expect("seed")
+            })
             .collect();
         let memory: Arc<dyn KeyStore> = Arc::new(memory);
         let mut keys: Vec<StoredKey> = handles
@@ -53,7 +60,9 @@ fn scene() -> &'static Scene {
 
 fuzz_target!(|data: &[u8]| {
     let s = scene();
-    let Some((&first, rest)) = data.split_first() else { return };
+    let Some((&first, rest)) = data.split_first() else {
+        return;
+    };
     let half = rest.len().min(ENTRIES);
     let (steps, wishes) = rest.split_at(half);
 
@@ -74,7 +83,10 @@ fuzz_target!(|data: &[u8]| {
     for (i, &b) in steps.iter().enumerate() {
         let ops = match (b >> 4) % 4 {
             0 => vec![Op::SetController(owner_of(b))],
-            1 => vec![Op::SetController(owner_of(b)), Op::SetController(owner_of(b >> 2))],
+            1 => vec![
+                Op::SetController(owner_of(b)),
+                Op::SetController(owner_of(b >> 2)),
+            ],
             2 => vec![],
             _ => vec![Op::SetController(me.clone())],
         };
@@ -95,10 +107,25 @@ fuzz_target!(|data: &[u8]| {
             _ => None,
         }
     };
-    let sign = |by: &PrincipalId, from: Option<PrincipalId>, to: PrincipalId, entry| {
-        let key = &s.owners.iter().find(|o| o.id == *by)?.key;
-        Consent::new(by.clone(), me.clone(), from, to, entry).sign(key).ok()
+    // The agent's own key counts as current too, so it can sign consents;
+    // the rule that no agent owns itself must then do the refusing.
+    let keys = WithAgent {
+        world: &s.world,
+        agent: me.clone(),
+        key: s.agent_key.public_key(),
     };
+    let key_of = |who: &PrincipalId| -> &dyn Signer {
+        match s.owners.iter().find(|o| o.id == *who) {
+            Some(o) => &o.key,
+            None => &s.agent_key,
+        }
+    };
+    let seal = |by: &PrincipalId, key: &dyn Signer, subject: &PrincipalId, from, to, entry| {
+        Consent::new(by.clone(), subject.clone(), from, to, entry)
+            .sign(key)
+            .ok()
+    };
+    let sign = |by: &PrincipalId, from, to, entry| seal(by, key_of(by), &me, from, to, entry);
     let mut wishes = wishes.iter().copied();
     let mut consents: Vec<SignedConsent> = Vec::new();
     let mut claimed: Option<PrincipalId> = None;
@@ -121,22 +148,34 @@ fuzz_target!(|data: &[u8]| {
                     wishes.next().unwrap_or(0),
                     wishes.next().unwrap_or(0),
                 );
-                let by = s.owners[usize::from(x % 4)].id.clone();
+                let by = who(x).unwrap_or_else(|| me.clone());
                 let entry = ids[usize::from(z) % ids.len()];
                 let to = who(y >> 3).unwrap_or_else(|| by.clone());
-                consents.extend(sign(&by, who(y), to, entry));
+                // Signed with someone else's key, or for another agent, at times.
+                let signer = who(x >> 3)
+                    .filter(|_| x & 0x80 != 0)
+                    .unwrap_or_else(|| by.clone());
+                let subject = who(z >> 4)
+                    .filter(|_| z & 0x80 != 0)
+                    .unwrap_or_else(|| me.clone());
+                consents.extend(seal(&by, key_of(&signer), &subject, who(y), to, entry));
             }
         }
         claimed = after;
     }
 
-    let full = verify_ownership(entries, &consents, &s.world, NOW, &[]).expect("log verifies");
+    let full = verify_ownership(entries, &consents, &keys, NOW, &[]).expect("log verifies");
 
     // The model.
     let has = |by: &PrincipalId, from: &Option<PrincipalId>, to: &PrincipalId, entry: &Digest| {
         consents.iter().any(|c| {
             let b = c.consent();
-            b.issuer == *by && b.from == *from && b.to == *to && b.entry == *entry
+            b.issuer == *by
+                && b.subject == me
+                && b.from == *from
+                && b.to == *to
+                && b.entry == *entry
+                && *c.envelope().signer() == key_of(by).public_key()
         })
     };
     let mut owner: Option<PrincipalId> = None;
@@ -153,7 +192,11 @@ fuzz_target!(|data: &[u8]| {
         owner = after;
     }
     let model = agreed && owner.is_some();
-    assert_eq!(full.is_verified(), model, "model and verify_ownership disagree");
+    assert_eq!(
+        full.is_verified(),
+        model,
+        "model and verify_ownership disagree"
+    );
     if full.is_verified() {
         assert_eq!(full.verified, owner);
     }
@@ -162,7 +205,7 @@ fuzz_target!(|data: &[u8]| {
     for skip in 0..consents.len().min(6) {
         let mut fewer = consents.clone();
         fewer.remove(skip);
-        let part = verify_ownership(entries, &fewer, &s.world, NOW, &[]).expect("log verifies");
+        let part = verify_ownership(entries, &fewer, &keys, NOW, &[]).expect("log verifies");
         if part.is_verified() {
             assert!(full.is_verified());
             assert_eq!(part.verified, full.verified);
@@ -187,4 +230,17 @@ fn named(signed: &id_core::Signed, before: &Option<PrincipalId>) -> (Option<Prin
         }
     }
     (after, names)
+}
+
+/// The world's keys, and the agent's own key as current.
+struct WithAgent<'a> {
+    world: &'a TestWorld,
+    agent: PrincipalId,
+    key: id_core::PublicKey,
+}
+
+impl id_core::KeyResolver for WithAgent<'_> {
+    fn is_current_key(&self, who: &PrincipalId, key: &id_core::PublicKey, at: u64) -> bool {
+        (*who == self.agent && *key == self.key) || self.world.is_current_key(who, key, at)
+    }
 }

@@ -26,7 +26,9 @@ fn scene() -> &'static (TestWorld, TestPrincipal) {
 
 fuzz_target!(|data: &[u8]| {
     let (world, author) = scene();
-    let Some((&pick, rest)) = data.split_first() else { return };
+    let Some((&pick, rest)) = data.split_first() else {
+        return;
+    };
     let rows = parts(rest, 32);
     if rows.is_empty() {
         return;

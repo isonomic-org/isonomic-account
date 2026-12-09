@@ -130,14 +130,25 @@ fn ownership_matches_the_model_over_random_histories() {
         }
         let entries = log.entries();
         let ids: Vec<Digest> = entries.iter().map(|e| e.id(DOMAIN)).collect();
-        let sign = |by: &PrincipalId, from: Option<PrincipalId>, to: PrincipalId, entry| {
-            let owner = owners.iter().find(|o| o.id == *by)?;
-            Consent::new(by.clone(), me.clone(), from, to, entry)
-                .sign(&owner.key)
-                .ok()
+        // The agent's own key is current too, so it can sign consents; the
+        // rule that no agent owns itself must then do the refusing.
+        dir.accept(entries, &[]).expect("agent log");
+        let key_of = |who: &PrincipalId| -> &Ed {
+            if *who == me {
+                &agent_key
+            } else {
+                &owners.iter().find(|o| o.id == *who).expect("owner").key
+            }
         };
+        let seal = |by: &PrincipalId, key: &Ed, subject: &PrincipalId, from, to, entry| {
+            Consent::new(by.clone(), subject.clone(), from, to, entry)
+                .sign(key)
+                .expect("sign")
+        };
+        let sign = |by: &PrincipalId, from, to, entry| seal(by, key_of(by), &me, from, to, entry);
 
-        // Consents for most real changes, some missing, some stray.
+        // Consents for most real changes, some missing, some stray: for
+        // another entry, signed with someone else's key, or for another agent.
         let mut consents: Vec<SignedConsent> = Vec::new();
         let mut claimed = None;
         for (signed, id) in entries.iter().zip(&ids) {
@@ -145,27 +156,57 @@ fn ownership_matches_the_model_over_random_histories() {
             if names && after != claimed {
                 let to = after.clone().expect("named");
                 if rng.below(20) != 0 {
-                    consents.extend(sign(&to, claimed.clone(), to.clone(), *id));
+                    consents.push(sign(&to, claimed.clone(), to.clone(), *id));
                 }
                 if let Some(f) = &claimed {
                     if rng.below(20) != 0 {
-                        consents.extend(sign(f, claimed.clone(), to.clone(), *id));
+                        consents.push(sign(f, claimed.clone(), to.clone(), *id));
                     }
                 }
-                if rng.below(4) == 0 {
-                    let by = pick(&mut rng);
-                    let entry = ids[rng.below(ids.len() as u64) as usize];
-                    consents.extend(sign(&by, Some(pick(&mut rng)), pick(&mut rng), entry));
+                match rng.below(8) {
+                    0 => {
+                        let entry = ids[rng.below(ids.len() as u64) as usize];
+                        let by = pick(&mut rng);
+                        consents.push(sign(&by, Some(pick(&mut rng)), pick(&mut rng), entry));
+                    }
+                    1 => {
+                        // In the right name, under another owner's key.
+                        let other = pick(&mut rng);
+                        if other != to {
+                            let key = key_of(&other);
+                            consents.push(seal(&to, key, &me, claimed.clone(), to.clone(), *id));
+                        }
+                    }
+                    2 => {
+                        // The right move, for another agent.
+                        let other = pick(&mut rng);
+                        consents.push(seal(
+                            &to,
+                            key_of(&to),
+                            &other,
+                            claimed.clone(),
+                            to.clone(),
+                            *id,
+                        ));
+                    }
+                    _ => {}
                 }
             }
             claimed = after;
         }
 
         let full = verify_ownership(entries, &consents, &dir, 1_000, &[]).expect("log");
+        // A consent counts when it names this agent and this move, and is
+        // signed with the issuer's own key.
         let has = |by: &PrincipalId, from: &Option<PrincipalId>, to: &PrincipalId, e: &Digest| {
             consents.iter().any(|c| {
                 let b = c.consent();
-                b.issuer == *by && b.from == *from && b.to == *to && b.entry == *e
+                b.issuer == *by
+                    && b.subject == me
+                    && b.from == *from
+                    && b.to == *to
+                    && b.entry == *e
+                    && *c.envelope().signer() == key_of(by).public_key()
             })
         };
         let mut owner: Option<PrincipalId> = None;
