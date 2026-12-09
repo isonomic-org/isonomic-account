@@ -24,7 +24,6 @@ id-eth = { path = "crates/id-eth" }
 id-grants = { path = "crates/id-grants" }
 id-keys = { path = "crates/id-keys" }
 id-resource = { path = "crates/id-resource" }
-id-stream = { path = "crates/id-stream" }
 id-testkit = { path = "crates/id-testkit" }
 
 [workspace.lints.rust]
