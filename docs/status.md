@@ -22,10 +22,10 @@ Issues 7, 8, 9, 14, 15 and 17 are closed.
 - **Adoption requests**, open: isonomic-capsule R7 (the engine adopts IDs,
   grants and `ChainCache`; it has started, at `d39a507`), isonomic-harness
   (agents as principals), and one other component (running under a grant
-  chain). The first two were brought up to date on 9 Dec 2026: pinned at
-  `b16468e`, with signed approvals and owners' consents (isonomic-capsule
-  #139, isonomic-harness #119). Answer their questions; do not change the
-  frozen formats to suit them without `needs-master`.
+  chain). Updates to the first two, pinned at `b16468e` with signed approvals
+  and owners' consents, are proposed in isonomic-capsule #139 and isonomic-
+  harness #119. Answer their questions; do not change the frozen formats to
+  suit them without `needs-master`.
 - **Issue 14:** the recovery kit is built (`id-recovery`, below). The
   small items left around it are listed under "Open" at the end of this file.
 - **Issue 15:** signed checkpoints for data are built (`id-stream`, specified
@@ -172,7 +172,7 @@ Newest first; the kit decisions of 6 Dec 2026 are lettered.
 | Private keys stay in the key store; macOS store tested on the Intel Mac | Done. On the Intel Mac, P-256 and Ed25519 keys were made in the login keychain, signed, verified and destroyed. A test build may not use the secure chip, so P-256 fell back to the keychain, as designed. Rerun with `cargo test -p id-keys --test macos -- --ignored --nocapture`. |
 | Timings on the Intel Mac; three-link grant chain under 1 ms | Done. 256 µs for a first check and 7.2 µs from the cache on the Intel Mac. |
 | Decoders fuzzed for ten minutes | Done: five targets, ten minutes each, no failure. See below. |
-| Requests filed with the engine, harness, SDK and one other component | Done: isonomic-capsule R7, and requests to the others, pinned to `d39a507`; updated to `b16468e` on 9 Dec 2026. |
+| Requests filed with the engine, harness, SDK and one other component | Done: isonomic-capsule R7, and requests to the others, pinned to `d39a507`; updates to `b16468e` proposed on 9 Dec 2026. |
 
 ## Timings
 

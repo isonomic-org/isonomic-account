@@ -2,9 +2,8 @@
 
 ## 9 Dec 2026, adoption requests
 
-- The engine and agent host requests were brought up to date: pinned at
+- Updates to the engine and agent host requests proposed: pinned at
   `b16468e`, with signed approvals and owners' consents.
-- The status file's summary no longer reads as a handover.
 
 ## 9 Dec 2026, streams and checkpoints
 
