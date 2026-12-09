@@ -131,6 +131,7 @@ impl KeyHistory {
                     removed: p.removed?,
                 })
             })
+            // An open period cannot match here: `holds` returned above.
             .unwrap_or(Standing::OutsidePeriod)
     }
 }

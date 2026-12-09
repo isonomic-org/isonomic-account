@@ -8,7 +8,7 @@
 use id_core::log::{replay, Commitment, Directory, Kind, Log, Op};
 use id_core::{hex, Digest, Error, KeyAlg, PrincipalId, PublicKey, Signed, Signer};
 use id_stream::{
-    chain, chain_bytes, row_data, verify_checkpoint, Checkpoint, Head, KeyHistory,
+    chain, chain_bytes, row_data, verify_checkpoint, Checkpoint, Expected, Head, KeyHistory,
     SignedCheckpoint, Standing, StreamError, StreamId, CHECKPOINT_DOMAIN,
 };
 use ring::signature::{Ed25519KeyPair, KeyPair};
@@ -115,8 +115,19 @@ fn a_checkpoint_over_the_whole_stream_verifies() {
     let rows = rows(5);
     let cp = a.checkpoint(&a.first, head_of(&STREAM, &rows), 150);
     let dir = a.directory();
-    let checked =
-        verify_checkpoint(&cp, &STREAM, None, digests(&rows), &dir, NOW, None).expect("verifies");
+    let checked = verify_checkpoint(
+        &cp,
+        Expected {
+            stream: &STREAM,
+            author: a.log.id(),
+            from: None,
+        },
+        digests(&rows),
+        &dir,
+        NOW,
+        None,
+    )
+    .expect("verifies");
     assert!(checked.is_verified());
     assert_eq!(checked.id, cp.id());
     assert_eq!(checked.checkpoint.seq, 4);
@@ -128,7 +139,20 @@ fn changing_any_row_breaks_it() {
     let rows = rows(6);
     let cp = a.checkpoint(&a.first, head_of(&STREAM, &rows), 150);
     let dir = a.directory();
-    let check = |d: Vec<Digest>| verify_checkpoint(&cp, &STREAM, None, d, &dir, NOW, None);
+    let check = |d: Vec<Digest>| {
+        verify_checkpoint(
+            &cp,
+            Expected {
+                stream: &STREAM,
+                author: a.log.id(),
+                from: None,
+            },
+            d,
+            &dir,
+            NOW,
+            None,
+        )
+    };
     for i in 0..rows.len() {
         let mut d = digests(&rows);
         d[i] = row_data(b"changed");
@@ -157,7 +181,19 @@ fn another_stream_is_refused() {
     let dir = a.directory();
     let cp = a.checkpoint(&a.first, head_of(&STREAM, &rows), 150);
     assert_eq!(
-        verify_checkpoint(&cp, &other, None, digests(&rows), &dir, NOW, None).err(),
+        verify_checkpoint(
+            &cp,
+            Expected {
+                stream: &other,
+                author: a.log.id(),
+                from: None
+            },
+            digests(&rows),
+            &dir,
+            NOW,
+            None
+        )
+        .err(),
         Some(StreamError::WrongStream)
     );
     // The same rows chained under another stream do not reach the head.
@@ -176,8 +212,11 @@ fn a_checkpoint_signed_for_another_purpose_is_refused() {
         assert_eq!(
             verify_checkpoint(
                 &cp,
-                &STREAM,
-                None,
+                Expected {
+                    stream: &STREAM,
+                    author: a.log.id(),
+                    from: None
+                },
                 digests(&rows),
                 &a.directory(),
                 NOW,
@@ -191,8 +230,11 @@ fn a_checkpoint_signed_for_another_purpose_is_refused() {
     let cp = SignedCheckpoint::from_bytes(&sealed.to_bytes().expect("encode")).expect("decode");
     assert!(verify_checkpoint(
         &cp,
-        &STREAM,
-        None,
+        Expected {
+            stream: &STREAM,
+            author: a.log.id(),
+            from: None
+        },
         digests(&rows),
         &a.directory(),
         NOW,
@@ -210,27 +252,72 @@ fn a_suffix_verifies_from_a_trusted_earlier_point() {
     let cp = a.checkpoint(&a.first, head_of(&STREAM, &rows), 150);
     let earlier = head_of(&STREAM, &rows[..4]);
     let tail = digests(&rows[4..]);
-    assert!(
-        verify_checkpoint(&cp, &STREAM, Some(&earlier), tail.clone(), &dir, NOW, None)
-            .expect("suffix")
-            .is_verified()
-    );
+    assert!(verify_checkpoint(
+        &cp,
+        Expected {
+            stream: &STREAM,
+            author: a.log.id(),
+            from: Some(&earlier)
+        },
+        tail.clone(),
+        &dir,
+        NOW,
+        None
+    )
+    .expect("suffix")
+    .is_verified());
     // A wrong starting point does not reach the head.
     let wrong = Head {
         seq: 3,
         digest: row_data(b"not the fourth row"),
     };
     assert_eq!(
-        verify_checkpoint(&cp, &STREAM, Some(&wrong), tail, &dir, NOW, None).err(),
+        verify_checkpoint(
+            &cp,
+            Expected {
+                stream: &STREAM,
+                author: a.log.id(),
+                from: Some(&wrong)
+            },
+            tail,
+            &dir,
+            NOW,
+            None
+        )
+        .err(),
         Some(StreamError::Broken)
     );
     // Starting at the checkpoint itself needs no rows.
     let all = head_of(&STREAM, &rows);
-    assert!(verify_checkpoint(&cp, &STREAM, Some(&all), [], &dir, NOW, None).is_ok());
+    assert!(verify_checkpoint(
+        &cp,
+        Expected {
+            stream: &STREAM,
+            author: a.log.id(),
+            from: Some(&all)
+        },
+        [],
+        &dir,
+        NOW,
+        None
+    )
+    .is_ok());
     // A starting point past the checkpoint is refused.
     let early = a.checkpoint(&a.first, earlier, 150);
     assert_eq!(
-        verify_checkpoint(&early, &STREAM, Some(&all), [], &dir, NOW, None).err(),
+        verify_checkpoint(
+            &early,
+            Expected {
+                stream: &STREAM,
+                author: a.log.id(),
+                from: Some(&all)
+            },
+            [],
+            &dir,
+            NOW,
+            None
+        )
+        .err(),
         Some(StreamError::BeyondCheckpoint)
     );
 }
@@ -245,7 +332,19 @@ fn a_checkpoint_from_a_removed_key_is_reported_and_not_verified() {
     let dir = a.directory();
     let history = KeyHistory::from_log(a.log.entries(), &[]).expect("history");
     let check = |cp: &SignedCheckpoint, h: Option<&KeyHistory>| {
-        verify_checkpoint(cp, &STREAM, None, digests(&rows), &dir, NOW, h).expect("rows")
+        verify_checkpoint(
+            cp,
+            Expected {
+                stream: &STREAM,
+                author: a.log.id(),
+                from: None,
+            },
+            digests(&rows),
+            &dir,
+            NOW,
+            h,
+        )
+        .expect("rows")
     };
 
     let seen = check(&old, Some(&history));
@@ -366,13 +465,114 @@ fn the_history_ends_with_the_keys_replay_ends_with() {
             .expect("append");
             rotation = next;
         }
-        let state = replay(log.entries(), &[]).expect("replay");
-        let history = KeyHistory::from_log(log.entries(), &[]).expect("history");
-        let held: Vec<&PublicKey> = history.current_keys().collect();
-        let want: Vec<&PublicKey> = state.keys.keys().collect();
-        assert_eq!(held, want, "run {run}");
-        assert_eq!(history.head(), state.head);
+        // After every entry, not only the last.
+        for end in 1..=log.entries().len() {
+            let entries = &log.entries()[..end];
+            let state = replay(entries, &[]).expect("replay");
+            let history = KeyHistory::from_log(entries, &[]).expect("history");
+            let held: Vec<&PublicKey> = history.current_keys().collect();
+            let want: Vec<&PublicKey> = state.keys.keys().collect();
+            assert_eq!(held, want, "run {run}, {end} entries");
+            assert_eq!(history.head(), state.head);
+        }
     }
+}
+
+#[test]
+fn a_key_removed_added_and_removed_again_has_two_periods() {
+    let a = author();
+    let key = Ed::new(5);
+    let r: Vec<Ed> = (0..4).map(|i| Ed::new(500 + i)).collect();
+    let mut log = a.log.clone();
+    let mut rotation = &a.rotation[0];
+    let steps = [
+        (vec![Op::add(key.public_key())], 110),
+        (vec![Op::RemoveKey(key.public_key())], 120),
+        (vec![Op::add(key.public_key())], 130),
+        (vec![Op::RemoveKey(key.public_key())], 140),
+    ];
+    for (i, (ops, at)) in steps.into_iter().enumerate() {
+        let next = vec![Commitment::device(&r[i].public_key())];
+        log.append(ops, next, at, rotation, &[]).expect("append");
+        rotation = &r[i];
+    }
+    let history = KeyHistory::from_log(log.entries(), &[]).expect("history");
+    let periods = history.periods(&key.public_key());
+    assert_eq!(periods.len(), 2);
+    assert_eq!(
+        (periods[0].added, periods[0].removed),
+        ((1, 110), Some((2, 120)))
+    );
+    assert_eq!(
+        (periods[1].added, periods[1].removed),
+        ((3, 130), Some((4, 140)))
+    );
+    assert!(!periods[0].contains(125) && periods[1].contains(135));
+}
+
+#[test]
+fn a_checkpoint_by_someone_else_is_refused() {
+    let a = author();
+    let mallory = author_with_seed(8);
+    let rows = rows(3);
+    // Mallory's own current key, over rows she made up for A's stream.
+    let cp = mallory.checkpoint(&mallory.first, head_of(&STREAM, &rows), 150);
+    let mut dir = a.directory();
+    dir.accept(mallory.log.entries(), &[]).expect("accept");
+    let expected = Expected {
+        stream: &STREAM,
+        author: a.log.id(),
+        from: None,
+    };
+    assert_eq!(
+        verify_checkpoint(&cp, expected, digests(&rows), &dir, NOW, None).err(),
+        Some(StreamError::WrongAuthor)
+    );
+}
+
+#[test]
+fn other_versions_a_wrong_start_and_a_full_stream_are_refused() {
+    let a = author();
+    let rows = rows(3);
+    let dir = a.directory();
+    let head = head_of(&STREAM, &rows);
+    let expect = |from| Expected {
+        stream: &STREAM,
+        author: a.log.id(),
+        from,
+    };
+
+    let mut body = Checkpoint::new(a.log.id().clone(), STREAM, head, 150);
+    body.version = 2;
+    let later = body.sign(&a.first).expect("sign");
+    assert_eq!(
+        verify_checkpoint(&later, expect(None), digests(&rows), &dir, NOW, None).err(),
+        Some(StreamError::UnsupportedVersion)
+    );
+    assert!(SignedCheckpoint::from_bytes(&later.to_bytes().expect("encode")).is_err());
+
+    let cp = a.checkpoint(&a.first, head, 150);
+    let elsewhere = Head {
+        seq: head.seq,
+        digest: row_data(b"another head"),
+    };
+    assert_eq!(
+        verify_checkpoint(&cp, expect(Some(&elsewhere)), [], &dir, NOW, None).err(),
+        Some(StreamError::Broken)
+    );
+    assert_eq!(
+        verify_checkpoint(&cp, expect(Some(&head)), [row_data(b"x")], &dir, NOW, None).err(),
+        Some(StreamError::Extra)
+    );
+
+    let last = Head {
+        seq: u64::MAX,
+        digest: head.digest,
+    };
+    assert_eq!(
+        chain(&STREAM, Some(&last), &row_data(b"x")).err(),
+        Some(StreamError::Full)
+    );
 }
 
 #[test]
@@ -387,8 +587,19 @@ fn ten_thousand_rows_and_one_checkpoint_are_quick() {
     let signed = start.elapsed();
     let dir = a.directory();
     let start = Instant::now();
-    let checked =
-        verify_checkpoint(&cp, &STREAM, None, digests(&rows), &dir, NOW, None).expect("verifies");
+    let checked = verify_checkpoint(
+        &cp,
+        Expected {
+            stream: &STREAM,
+            author: a.log.id(),
+            from: None,
+        },
+        digests(&rows),
+        &dir,
+        NOW,
+        None,
+    )
+    .expect("verifies");
     let verified = start.elapsed();
     assert!(checked.is_verified());
     println!("chain 10,000 rows: {chained:?}; sign one checkpoint: {signed:?}; verify it over the rows: {verified:?}");
@@ -410,7 +621,7 @@ fn the_vectors_hold() {
         at = Some(next);
     }
     let author = PrincipalId::new("iso:test:author").expect("id");
-    let cp = Checkpoint::new(author, STREAM, at.expect("rows"), 150)
+    let cp = Checkpoint::new(author.clone(), STREAM, at.expect("rows"), 150)
         .sign(&a.first)
         .expect("sign");
     let key = a.first.public_key().fingerprint();
@@ -432,4 +643,45 @@ fn the_vectors_hold() {
     }
     let pinned = std::fs::read_to_string(path).expect("vectors/stream/vectors.txt");
     assert_eq!(out, pinned);
+
+    // The pinned bytes decode, keep their ID and verify over the rows.
+    let line = |name: &str| {
+        pinned
+            .lines()
+            .find_map(|l| l.strip_prefix(&format!("{name} ")))
+            .expect("line")
+            .to_string()
+    };
+    let bytes = unhex(&line("checkpoint.bytes"));
+    let back = SignedCheckpoint::from_bytes(&bytes).expect("decode");
+    assert_eq!(back.id().to_hex(), line("checkpoint.id"));
+    assert_eq!(
+        back.envelope().signer().fingerprint().to_hex(),
+        line("checkpoint.key")
+    );
+    let one = One(author.clone(), a.first.public_key());
+    let expected = Expected {
+        stream: &STREAM,
+        author: &author,
+        from: None,
+    };
+    let checked =
+        verify_checkpoint(&back, expected, digests(&rows), &one, NOW, None).expect("verifies");
+    assert!(checked.is_verified());
+}
+
+/// A resolver that knows one key of one principal.
+struct One(PrincipalId, PublicKey);
+
+impl id_core::KeyResolver for One {
+    fn is_current_key(&self, who: &PrincipalId, key: &PublicKey, _at: u64) -> bool {
+        *who == self.0 && *key == self.1
+    }
+}
+
+fn unhex(text: &str) -> Vec<u8> {
+    (0..text.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).expect("hex"))
+        .collect()
 }

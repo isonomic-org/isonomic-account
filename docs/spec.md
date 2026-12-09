@@ -42,8 +42,8 @@ Everything signed or hashed is framed first:
 ```
 
 The domain names the purpose (`log`, `grant`, `key`, and the later
-`approval` and `transfer`), so a signature or digest made for one purpose
-is never valid for another.
+`approval`, `transfer`, `row-data`, `row` and `checkpoint`), so a signature
+or digest made for one purpose is never valid for another.
 
 ## Encoding
 
@@ -379,6 +379,37 @@ when full.
 
 ## Streams and checkpoints
 
-Rows chained into streams and the checkpoints signed over them are
-specified in `docs/streams.md`. They use the domains `row-data`, `row` and
-`checkpoint` and change no frozen format.
+Session logs and document changes are streams of rows, chained by digest; an
+author signs a checkpoint over a stream's head instead of every row. Not
+part of the frozen version 1 formats. Why removed keys are only reported is
+in `docs/streams.md`.
+
+A stream's ID is 16 opaque bytes, typically a resource ID. Rows count from 0.
+
+```
+data = digest("row-data", the row's stored bytes)
+row  = digest("row", stream ‖ seq ‖ prev ‖ data)
+```
+
+`seq` is 8 bytes big-endian and `prev` the digest of the row before, or 32
+zero bytes for row 0: always 88 bytes. Rows can be dropped later and the
+chain still checked from digests. Where data is encrypted, the stored bytes
+are the encrypted ones.
+
+A checkpoint is in the envelope under `checkpoint`; its ID is the digest of
+its payload.
+
+| Field | Meaning |
+| --- | --- |
+| `v` | Version, 1 |
+| `iss` | The author |
+| `str` | The stream |
+| `seq`, `head` | The position and digest of the last row covered |
+| `at` | When the author says it was signed |
+
+`verify_checkpoint` checks the version, the stream, the expected author, the
+signature, and that the rows, from row 0 or a trusted earlier head, end
+exactly at `seq` and `head`. It then reports the signing key's standing:
+`Current` when it speaks for the author now, the only verified case;
+`Earlier` or `OutsidePeriod` when the author's key log shows it was theirs,
+at the stated time or not, and was removed; otherwise `NotTheAuthors`.

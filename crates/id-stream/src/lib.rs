@@ -56,6 +56,8 @@ pub enum StreamError {
     UnsupportedVersion,
     /// The checkpoint is for another stream.
     WrongStream,
+    /// The checkpoint is by someone other than the expected author.
+    WrongAuthor,
     /// The checkpoint's signature does not verify.
     BadSignature,
     /// The trusted starting point is past the checkpoint.
@@ -257,37 +259,58 @@ pub struct Checked {
 }
 
 impl Checked {
-    /// True when the signing key speaks for the author now.
+    /// True when the signing key speaks for the expected author now.
     pub fn is_verified(&self) -> bool {
         self.standing == Standing::Current
     }
 }
 
+/// What a host expects of a checkpoint before it looks at one.
+#[derive(Clone, Copy, Debug)]
+pub struct Expected<'a> {
+    /// The stream it must be for.
+    pub stream: &'a StreamId,
+    /// Who must have signed it.
+    pub author: &'a PrincipalId,
+    /// A trusted earlier point the rows follow, or `None` for row 0.
+    pub from: Option<&'a Head>,
+}
+
 /// Checks a checkpoint against the rows it covers.
 ///
-/// `from` is a trusted earlier point, or `None` to start from the first
-/// row; `rows` are the data digests of the rows after it, in order, and
-/// must end exactly at the checkpoint. In order: the version, the stream,
-/// the signature, the rows. Any failure there is an error.
+/// `expected.author` is whoever the host expects to vouch for this stream, such as
+/// its owner: a checkpoint is only as good as its author, and anyone can
+/// sign one for any stream. `expected.from` is a trusted earlier point, or `None` to
+/// start from the first row; `rows` are the data digests of the rows after
+/// it, in order, and must end exactly at the checkpoint. In order: the
+/// version, the stream, the author, the signature, the rows. Any failure
+/// there is an error.
 ///
 /// Then the signing key's standing: [`Standing::Current`] when it speaks
 /// for the author at `now`. Otherwise `history`, the author's key log as
 /// the host accepted it, tells whether it ever did.
 pub fn verify_checkpoint(
     checkpoint: &SignedCheckpoint,
-    stream: &StreamId,
-    from: Option<&Head>,
+    expected: Expected<'_>,
     rows: impl IntoIterator<Item = Digest>,
     keys: &dyn KeyResolver,
     now: Timestamp,
     history: Option<&KeyHistory>,
 ) -> Result<Checked, StreamError> {
+    let Expected {
+        stream,
+        author,
+        from,
+    } = expected;
     let body = checkpoint.checkpoint();
     if body.version != VERSION {
         return Err(StreamError::UnsupportedVersion);
     }
     if body.stream != *stream {
         return Err(StreamError::WrongStream);
+    }
+    if body.author != *author {
+        return Err(StreamError::WrongAuthor);
     }
     checkpoint
         .envelope()
