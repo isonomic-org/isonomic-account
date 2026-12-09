@@ -151,7 +151,7 @@ fuzz_target!(|data: &[u8]| {
                 let by = who(x).unwrap_or_else(|| me.clone());
                 let entry = ids[usize::from(z) % ids.len()];
                 let to = who(y >> 3).unwrap_or_else(|| by.clone());
-                // Signed with someone else's key, or for another agent, at times.
+                // Signed with someone else's key, or naming another principal, at times.
                 let signer = who(x >> 3)
                     .filter(|_| x & 0x80 != 0)
                     .unwrap_or_else(|| by.clone());

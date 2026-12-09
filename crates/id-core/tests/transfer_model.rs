@@ -148,7 +148,7 @@ fn ownership_matches_the_model_over_random_histories() {
         let sign = |by: &PrincipalId, from, to, entry| seal(by, key_of(by), &me, from, to, entry);
 
         // Consents for most real changes, some missing, some stray: for
-        // another entry, signed with someone else's key, or for another agent.
+        // another entry, signed with someone else's key, or naming another principal.
         let mut consents: Vec<SignedConsent> = Vec::new();
         let mut claimed = None;
         for (signed, id) in entries.iter().zip(&ids) {
@@ -178,7 +178,7 @@ fn ownership_matches_the_model_over_random_histories() {
                         }
                     }
                     2 => {
-                        // The right move, for another agent.
+                        // The right move, naming another principal as the agent.
                         let other = pick(&mut rng);
                         consents.push(seal(
                             &to,
