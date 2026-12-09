@@ -28,7 +28,8 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
   to suit them without `needs-master`.
 - **Issue 14:** the recovery kit is built (`id-recovery`, below). The
   small items left around it are listed under "Open" at the end of this file.
-- **Issue 15:** signed checkpoints for data.
+- **Issue 15:** signed checkpoints for data are built (`id-stream`, specified
+  in `docs/spec.md`).
 - **Not decided:** the account factory, so no smart-account address is bound.
 - **Owed in internal plans, not this repo:** Desktop architecture §8 (the ID
   is the workspace root; the engine signs with the device key) and whitepaper
@@ -201,6 +202,10 @@ root-spike`. The prototype log does the same work as the library's.
 
 The three grants together are 720 bytes.
 
+Streams (`cargo test --release -p id-stream ten_thousand -- --nocapture`,
+Linux, arm64): chaining 10,000 rows takes 2.6 ms, signing one checkpoint
+26 µs, and verifying it over all 10,000 rows 2.6 ms.
+
 The Intel figures are from a second run on 15 Nov. The first run, on a busy
 machine, took 1499 µs for a first chain check, over the target; that is why
 verified chains are cached, as the design expects: the broker verifies a chain
@@ -237,7 +242,9 @@ gives a kit whose words parse back to it.
 
 ## Open
 
-- Signed checkpoints for data are issue 15.
+- A checkpoint signed with a key the author has since removed is reported,
+  not accepted. A proof that holds against a stolen key needs the key log to
+  commit to checkpoints, which would be a format change.
 - `Log::create` still accepts a person with no recovery commitment. Such an
   identity has no kit.
 - The kit document that isonomic-sdk's `identity.kit_*` calls carry (the ID,
