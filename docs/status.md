@@ -23,8 +23,9 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
   the SDK owner to merge it once their CI is green. Follow up if it stalls.
 - **Adoption requests**, all open and pinned to `d39a507`: isonomic-capsule R7
   (the engine adopts IDs, grants and `ChainCache`), isonomic-harness (agents
-  as principals), isonomic-cells (a Cell runs under a grant chain). Answer their questions; do not change the frozen formats
-  to suit them without `needs-master`.
+  as principals), isonomic-cells (a Cell runs under a grant chain). Answer
+  their questions; do not change the frozen formats to suit them without
+  `needs-master`.
 - **Issue 14:** the recovery kit is built (`id-recovery`, below). The
   small items left around it are listed under "Open" at the end of this file.
 - **Issue 15:** signed checkpoints for data are built (`id-stream`, specified
@@ -199,7 +200,8 @@ Linux, arm64): chaining 10,000 rows takes 2.6 ms, signing one checkpoint
 
 The Intel figures are from a second run on 15 Nov. The first run, on a busy
 machine, took 1499 µs for a first chain check, over the target; that is why
-verified chains are cached: the broker verifies a chain once per session, and `ChainCache` makes every later check a few microseconds.
+verified chains are cached: the broker verifies a chain once per session, and
+`ChainCache` makes every later check a few microseconds.
 
 To measure again on the Intel Mac, from a checkout:
 
