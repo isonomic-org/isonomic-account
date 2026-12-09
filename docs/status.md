@@ -31,10 +31,6 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
 - **Issue 15:** signed checkpoints for data are built (`id-stream`, specified
   in `docs/spec.md`).
 - **Not decided:** the account factory, so no smart-account address is bound.
-- **Owed in internal plans, not this repo:** Desktop architecture §8 (the ID
-  is the workspace root; the engine signs with the device key) and whitepaper
-  9.1 (the ID comes from the first log entry; the root secret is the kit
-  seed).
 
 **Must know.**
 
@@ -69,9 +65,7 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
 ## The root is decided
 
 Omar decided on 15 Nov 2026: an identity is rooted in a key log, with an
-Ethereum account bound in. The memo is "Decision: the root of an Isonomic
-identity"; the design is "Isonomic Identity and Authority: architecture
-v0.1". Both are in the architecture folder.
+Ethereum account bound in.
 
 ## Frozen
 
