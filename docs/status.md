@@ -223,7 +223,7 @@ and no sanitizer (this workspace forbids `unsafe`). How to run them is in
 | `grant_logic`: mutated grants signed again, checked plain and cached | 9.9 million | 0 |
 | `phrase`: any text read as a recovery phrase, kits read back | 349.2 million | 0 |
 | `signed_formats`: approvals, consents and checkpoints decoded and read back | 22.2 million | 0 |
-| `ownership`: agents' logs and consents held to a plain model | 117,035 | 0 |
+| `ownership`: agents' logs and consents held to a plain model | 107,934 | 0 |
 | `stream`: rows chained, checkpoints verified from every head, any change refused | 927,916 | 0 |
 
 Random bytes almost never carry a valid signature, so the first three
