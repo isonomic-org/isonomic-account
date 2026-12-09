@@ -32,6 +32,7 @@ id-grants
 id-keys
 id-recovery
 id-resource
+id-stream
 id-testkit
 k256
 keccak
