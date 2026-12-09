@@ -29,7 +29,7 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
 - **Issue 14:** the recovery kit is built (`id-recovery`, below). The
   small items left around it are listed under "Open" at the end of this file.
 - **Issue 15:** signed checkpoints for data are built (`id-stream`, specified
-  in `docs/streams.md`).
+  in `docs/spec.md`).
 - **Not decided:** the account factory, so no smart-account address is bound.
 - **Owed in internal plans, not this repo:** Desktop architecture §8 (the ID
   is the workspace root; the engine signs with the device key) and whitepaper

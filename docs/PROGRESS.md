@@ -8,7 +8,8 @@
   identity's key, so a checkpoint from a removed key is reported, never
   accepted.
 - `vectors/stream/vectors.txt` pins row digests and one checkpoint.
-- No frozen format changes; `docs/streams.md` specifies it.
+- No frozen format changes; `docs/spec.md` specifies it, and `docs/streams.md`
+  explains removed keys.
 
 ## 8 Dec 2026, ownership of agents
 
