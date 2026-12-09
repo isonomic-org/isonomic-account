@@ -82,7 +82,8 @@
 - `id-keys`: `MacKeyStore`, the secure chip where allowed, the login
   keychain otherwise (issue 8). Tested on the Intel Mac, where a cached chain
   check takes 7.2 µs and a first check 256 µs.
-- Adoption requests filed with the engine, the harness, the SDK and Cells.
+- Adoption requests filed with the engine, the harness, the SDK and one other
+  component.
 
 ## 15 Nov 2026, after the decision
 
