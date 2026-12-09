@@ -26,6 +26,7 @@ use crate::{
     from_cbor, to_cbor, Digest, Error, KeyResolver, PrincipalId, Signed, Signer, Timestamp,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// The signing and hashing domain of consents.
 pub const DOMAIN: &str = "transfer";
@@ -191,7 +192,8 @@ pub struct Ownership {
     /// The owner the log names now.
     pub claimed: Option<PrincipalId>,
     /// The owner reached through moves both sides agreed to. A move without
-    /// agreement leaves it where it was.
+    /// agreement leaves it where it was. This is for information: rely on
+    /// [`Ownership::is_verified`], which also needs every move agreed.
     pub verified: Option<PrincipalId>,
     /// Every change of owner, oldest first, with who agreed.
     pub moves: Vec<Move>,
@@ -201,10 +203,18 @@ pub struct Ownership {
 }
 
 impl Ownership {
-    /// True when the owner the log names is the verified one and nothing
-    /// is unknown.
+    /// True when every move was agreed, nothing is unknown, and the owner
+    /// the log names is the one they reach.
+    ///
+    /// One move without agreement makes this false for good, whatever comes
+    /// after: it may be a move whose consents were left out, and later
+    /// entries would then be judged against the wrong owner. So consents
+    /// left out can only lose verification, never produce it.
     pub fn is_verified(&self) -> bool {
-        self.complete && self.claimed.is_some() && self.claimed == self.verified
+        self.complete
+            && self.moves.iter().all(Move::agreed)
+            && self.claimed.is_some()
+            && self.claimed == self.verified
     }
 }
 
@@ -222,14 +232,17 @@ impl Ownership {
 /// and of the new owner; the first owner the log names needs only its own.
 /// No agent or app owns itself.
 ///
-/// So consents left out can only take the answer back to an earlier owner,
-/// never to one who did not agree.
-///
 /// A consent counts when it is version 1, its signature verifies, its key
 /// speaks for its issuer at `now`, and it names this agent, this entry, and
 /// this `from` and `to`. Consents that do not count are ignored, so a stray
-/// one never blocks a good one. Each consent names one entry, so each is
-/// checked at most once.
+/// one never blocks a good one. Consents are grouped by entry first, so each
+/// is looked at for one move only.
+///
+/// Whoever supplies the consents can leave some out, which makes the answer
+/// not verified, or add well-signed ones under keys that are not current,
+/// which makes it incomplete. A host takes consents only from the party it
+/// is checking and treats either answer as "not verified", never as a
+/// refusal of a move that may have been agreed.
 pub fn verify_ownership(
     entries: &[Signed],
     consents: &[SignedConsent],
@@ -246,16 +259,18 @@ pub fn verify_ownership(
             complete: true,
         });
     }
+    let mut by_entry: BTreeMap<Digest, Vec<&SignedConsent>> = BTreeMap::new();
+    for c in consents {
+        let body = c.consent();
+        if body.version == VERSION && body.subject == state.id {
+            by_entry.entry(body.entry).or_default().push(c);
+        }
+    }
     let agreement = |by: &PrincipalId, from: &Option<PrincipalId>, to: &PrincipalId, entry| {
         let mut found = Agreement::Missing;
-        let named = consents.iter().filter(|c| {
+        let named = by_entry.get(&entry).into_iter().flatten().filter(|c| {
             let body = c.consent();
-            body.version == VERSION
-                && body.issuer == *by
-                && body.subject == state.id
-                && body.from == *from
-                && body.to == *to
-                && body.entry == entry
+            body.issuer == *by && body.from == *from && body.to == *to
         });
         for c in named {
             if c.envelope().verify(DOMAIN).is_err() {

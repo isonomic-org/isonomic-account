@@ -157,14 +157,17 @@ agreed:
    none, the first owner the log named. A move needs the consent of the
    owner before and of the new owner. The first owner the log names needs
    only its own. No agent or app owns itself.
-4. A move without the consents it needs leaves the verified owner where it
-   was. So consents left out can only take the answer back to an earlier
-   owner, never to one who did not agree.
+4. A move without the consents it needs leaves the owner the moves reach
+   where it was, and makes the answer not verified for good: it may be a
+   move whose consents were left out, and later entries would then be
+   judged against the wrong owner. The answer is verified only when every
+   move was agreed, nothing is unknown, and the owner the log names is the
+   one the moves reach. So consents left out can only lose verification,
+   never produce it.
 5. A consent counts when it is version 1, its signature verifies, its key
    speaks for its issuer at `now`, and it names this agent, this entry, and
    this `from` and `to`. Other consents are ignored, so a stray one never
-   blocks a good one. Each consent names one entry, so each is checked at
-   most once.
+   blocks a good one. Consents are grouped by entry first.
 
 As for grants, a consent's key must be current when it is checked. A
 consent that names a move and is well signed, but by a key that does not
@@ -172,7 +175,9 @@ speak for its issuer now, makes that side of the move unknown and the answer
 incomplete: the key may have been replaced since, or may never have been
 the issuer's. A host checks a move when it first sees it and keeps the
 answer. It passes the latest log it has accepted, since an older copy gives
-an older answer. An owner who has lost a device recovers it with the kit
+an older answer, and takes consents only from the party it is checking:
+whoever supplies them can make the answer not verified or incomplete,
+though never verified for an owner who did not agree. An owner who has lost a device recovers it with the kit
 and then signs. Nothing stands in for an owner who does not sign.
 
 ## Ethereum

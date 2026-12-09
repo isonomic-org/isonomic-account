@@ -109,8 +109,9 @@ Newest first; the kit decisions of 6 Dec 2026 are lettered.
 
 - **An owner's agreement to a move is a signed consent beside the log**
   (8 Dec 2026). It names the agent, the owner before and after, and the
-  exact entry. A move nobody agreed to leaves the verified owner where it
-  was, so the key log and its rules do not change.
+  exact entry. The answer is verified only when every move was agreed, so
+  consents left out can only lose verification. The key log and its rules
+  do not change.
 - **Approval of an "ask first" use is a signed, one-use format of its own**
   (8 Dec 2026). It names one caller, action, resource and chain, a cost
   ceiling and an expiry, and is signed by a principal upstream of the

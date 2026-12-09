@@ -217,7 +217,9 @@ fn a_move_nobody_agreed_to_does_not_move_verified_ownership() {
     s.append(vec![]);
     assert_eq!(s.ownership(std::slice::from_ref(&made)).moves.len(), 2);
 
-    // A, still the verified owner, can still move it to B.
+    // A, still the owner the moves reach, can still move it to B, but the
+    // log stays unverified: the move to C may be one whose consents were
+    // left out.
     let entry = s.append(vec![Op::SetController(s.b.id())]);
     let seen = s.ownership(&[
         made,
@@ -225,8 +227,61 @@ fn a_move_nobody_agreed_to_does_not_move_verified_ownership() {
         s.consent(&s.b, Some(&s.a), &s.b, entry),
     ]);
     assert_eq!(seen.verified, Some(s.b.id()));
-    assert!(seen.is_verified());
+    assert!(seen.moves[2].agreed());
+    assert!(seen.complete);
+    assert!(!seen.is_verified());
     assert_eq!(seen.moves.len(), 3);
+}
+
+/// A → B, agreed by both, and the consents for it.
+fn sold_to_b(s: &mut Scene) -> (SignedConsent, [SignedConsent; 2]) {
+    let made = s.consent(&s.a, None, &s.a, s.genesis());
+    let e1 = s.append(vec![Op::SetController(s.b.id())]);
+    let agreed = [
+        s.consent(&s.a, Some(&s.a), &s.b, e1),
+        s.consent(&s.b, Some(&s.a), &s.b, e1),
+    ];
+    (made, agreed)
+}
+
+#[test]
+fn hiding_an_agreed_move_and_handing_the_agent_back_is_not_verified() {
+    let mut s = scene();
+    let (made, agreed) = sold_to_b(&mut s);
+    // The rotation key holder names A again; nobody signs anything.
+    s.append(vec![Op::SetController(s.a.id())]);
+
+    let hidden = s.ownership(std::slice::from_ref(&made));
+    assert_eq!(hidden.claimed, Some(s.a.id()));
+    assert_eq!(hidden.verified, Some(s.a.id()));
+    assert!(hidden.complete);
+    assert!(!hidden.is_verified());
+
+    let all = s.ownership(&[&[made][..], &agreed].concat());
+    assert_eq!(all.verified, Some(s.b.id()));
+    assert!(!all.is_verified());
+}
+
+#[test]
+fn hiding_an_agreed_move_and_selling_again_is_not_verified() {
+    let mut s = scene();
+    let (made, agreed) = sold_to_b(&mut s);
+    // A, no longer the owner, agrees with C to a second sale.
+    let e2 = s.append(vec![Op::SetController(s.c.id())]);
+    let resold = [
+        s.consent(&s.a, Some(&s.a), &s.c, e2),
+        s.consent(&s.c, Some(&s.a), &s.c, e2),
+    ];
+
+    let hidden = s.ownership(&[&[made.clone()][..], &resold].concat());
+    assert_eq!(hidden.claimed, Some(s.c.id()));
+    assert_eq!(hidden.verified, Some(s.c.id()));
+    assert!(hidden.moves[2].agreed());
+    assert!(!hidden.is_verified());
+
+    let all = s.ownership(&[&[made][..], &agreed, &resold].concat());
+    assert_eq!(all.verified, Some(s.b.id()));
+    assert!(!all.is_verified());
 }
 
 #[test]

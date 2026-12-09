@@ -6,10 +6,11 @@
   domain `transfer`, pinned to the log entry that makes it.
 - `verify_ownership` reads an agent's log with consents and reports the
   owner the log claims, the verified owner, and every move with who agreed.
-  A move needs the consent of the owner before and of the owner after; one
-  without them does not move the verified owner, so consents left out can
-  only roll the answer back. A consent whose key is not current makes the
-  answer incomplete, not wrong. A person has no owner.
+  A move needs the consent of the owner before and of the owner after. One
+  move without them makes the answer not verified for good, so consents
+  left out can only lose verification, never produce it. A consent whose
+  key is not current makes the answer incomplete, not wrong. A person's log
+  has no verified owner.
 - The key log, its rules and `vectors/v1/` are unchanged.
 
 ## 8 Dec 2026, signed approvals
