@@ -217,9 +217,7 @@ fn a_move_nobody_agreed_to_does_not_move_verified_ownership() {
     s.append(vec![]);
     assert_eq!(s.ownership(std::slice::from_ref(&made)).moves.len(), 2);
 
-    // A, still the owner the moves reach, can still move it to B, but the
-    // log stays unverified: the move to C may be one whose consents were
-    // left out.
+    // A can still move it to B, but the move to C keeps it unverified.
     let entry = s.append(vec![Op::SetController(s.b.id())]);
     let seen = s.ownership(&[
         made,
@@ -342,8 +340,7 @@ fn consents_that_do_not_count_are_ignored() {
     let junk = [forged.clone(), elsewhere.clone(), wrong_from.clone()];
     let alone = s.ownership(&[&[made.clone()][..], &junk].concat());
     assert_eq!(alone.verified, Some(s.a.id()));
-    // The forged one is well signed by a key that is not A's: that cannot
-    // be told from a key A has replaced since, so it is unknown, not missing.
+    // A good signature by a key not A's looks like a replaced key: unknown.
     assert_eq!(alone.moves[1].from_agreed, Agreement::Unknown);
     assert!(!alone.is_verified());
 
@@ -423,8 +420,7 @@ fn a_person_has_no_owner_even_when_its_log_names_one() {
 
 #[test]
 fn consents_left_out_never_give_an_owner_who_did_not_agree() {
-    // Created owned by A, who agreed; the rotation key holder then names M,
-    // and shows only M's consent, written as if there were no owner before.
+    // Owned by A; the rotation key holder names M, showing M's consent only.
     let mut s = scene();
     let made = s.consent(&s.a, None, &s.a, s.genesis());
     let e1 = s.append(vec![Op::SetController(s.c.id())]);
