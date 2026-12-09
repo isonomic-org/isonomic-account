@@ -1,5 +1,10 @@
 # Progress
 
+## 9 Dec 2026, adoption requests
+
+- Updates to the engine and agent host requests proposed: pinned at
+  `b16468e`, with signed approvals and owners' consents.
+
 ## 9 Dec 2026, streams and checkpoints
 
 - `id-stream` (issue 15): rows chained by a fixed 88-byte digest, signed
@@ -68,7 +73,7 @@
 - A fifth fuzz target, `phrase`.
 - No frozen format changed.
 
-## 15 Nov 2026, closing the gate
+## 15 Nov 2026, version 1 frozen
 
 - CI builds with `--locked` (issue 7).
 - `id-check`: `ChainCache` remembers verified chains; a repeated check takes
