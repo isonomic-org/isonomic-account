@@ -23,18 +23,14 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
   the SDK owner to merge it once their CI is green. Follow up if it stalls.
 - **Adoption requests**, all open and pinned to `d39a507`: isonomic-capsule R7
   (the engine adopts IDs, grants and `ChainCache`), isonomic-harness (agents
-  as principals), isonomic-cells (a Cell runs under a grant chain; replaces
-  Cells decision 6). Answer their questions; do not change the frozen formats
-  to suit them without `needs-master`.
+  as principals), and one other component (running under a grant chain).
+  Answer their questions; do not change the frozen formats to suit them
+  without `needs-master`.
 - **Issue 14:** the recovery kit is built (`id-recovery`, below). The
   small items left around it are listed under "Open" at the end of this file.
 - **Issue 15:** signed checkpoints for data are built (`id-stream`, specified
   in `docs/spec.md`).
 - **Not decided:** the account factory, so no smart-account address is bound.
-- **Owed in internal plans, not this repo:** Desktop architecture §8 (the ID
-  is the workspace root; the engine signs with the device key) and whitepaper
-  9.1 (the ID comes from the first log entry; the root secret is the kit
-  seed).
 
 **Must know.**
 
@@ -45,10 +41,8 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
 - **Frozen formats.** The ID rule, key log, grant format and check function
   change only with the `needs-master` label. Never edit
   `vectors/v1/vectors.txt` by hand; a new format version gets `vectors/v2/`.
-- **Commits and pull requests** are authored as Omar Qadmiri
-  (omar@isonomic.com). No tool attribution or working notes in messages,
-  pull requests, issues, code or docs; name no third party; CI fails if the
-  older product name appears anywhere, history included.
+- **Names.** CI fails if the older product name appears anywhere, history
+  included.
 - **CI.** `main` is protected by org rulesets: pull requests only, merged
   once green. Pull requests and pushes to `main` run on Linux only; macOS
   is added only on manual and scheduled runs, and `ci.yml` has neither
@@ -69,9 +63,7 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Pull requests #1 to
 ## The root is decided
 
 Omar decided on 15 Nov 2026: an identity is rooted in a key log, with an
-Ethereum account bound in. The memo is "Decision: the root of an Isonomic
-identity"; the design is "Isonomic Identity and Authority: architecture
-v0.1". Both are in the architecture folder.
+Ethereum account bound in.
 
 ## Frozen
 
@@ -180,7 +172,7 @@ Newest first; the kit decisions of 6 Dec 2026 are lettered.
 | Private keys stay in the key store; macOS store tested on the Intel Mac | Done. On the Intel Mac, P-256 and Ed25519 keys were made in the login keychain, signed, verified and destroyed. A test build may not use the secure chip, so P-256 fell back to the keychain, as designed. Rerun with `cargo test -p id-keys --test macos -- --ignored --nocapture`. |
 | Timings on the Intel Mac; three-link grant chain under 1 ms | Done. 256 µs for a first check and 7.2 µs from the cache on the Intel Mac. |
 | Decoders fuzzed for ten minutes | Done: five targets, ten minutes each, no failure. See below. |
-| Requests filed with the engine, harness, SDK and Cells | Done: isonomic-capsule R7, and entries in the harness, SDK and Cells request lists, all pinned to `d39a507`. |
+| Requests filed with the engine, harness, SDK and one other component | Done: isonomic-capsule R7, and requests to the others, all pinned to `d39a507`. |
 
 ## Timings
 
@@ -208,8 +200,8 @@ Linux, arm64): chaining 10,000 rows takes 2.6 ms, signing one checkpoint
 
 The Intel figures are from a second run on 15 Nov. The first run, on a busy
 machine, took 1499 µs for a first chain check, over the target; that is why
-verified chains are cached, as the design expects: the broker verifies a chain
-once per session, and `ChainCache` makes every later check a few microseconds.
+verified chains are cached: the broker verifies a chain once per session, and
+`ChainCache` makes every later check a few microseconds.
 
 To measure again on the Intel Mac, from a checkout:
 
