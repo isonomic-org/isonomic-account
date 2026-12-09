@@ -1,5 +1,15 @@
 # Progress
 
+## 9 Dec 2026, streams and checkpoints
+
+- `id-stream` (issue 15): rows chained by a fixed 88-byte digest, signed
+  checkpoints over a stream's head, and `verify_checkpoint` from row 0 or
+  from a trusted earlier point. `KeyHistory` reads when each key was an
+  identity's key, so a checkpoint from a removed key is reported, never
+  accepted.
+- `vectors/stream/vectors.txt` pins row digests and one checkpoint.
+- No frozen format changes; `docs/streams.md` specifies it.
+
 ## 8 Dec 2026, ownership of agents
 
 - `id_core::transfer`: a signed consent to one change of owner, under the

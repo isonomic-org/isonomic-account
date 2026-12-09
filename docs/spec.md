@@ -376,3 +376,9 @@ Only the signatures and the chain's own rules are remembered. Ownership,
 scope, budgets, membership, approval and derived data are decided afresh on
 every check. The cache holds at most 4096 chains and starts again from empty
 when full.
+
+## Streams and checkpoints
+
+Rows chained into streams and the checkpoints signed over them are
+specified in `docs/streams.md`. They use the domains `row-data`, `row` and
+`checkpoint` and change no frozen format.

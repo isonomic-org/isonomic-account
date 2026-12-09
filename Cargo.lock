@@ -333,6 +333,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "id-stream"
+version = "0.0.0"
+dependencies = [
+ "id-core",
+ "ring",
+ "serde",
+ "serde_bytes",
+]
+
+[[package]]
 name = "id-testkit"
 version = "0.0.0"
 dependencies = [
