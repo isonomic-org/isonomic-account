@@ -41,7 +41,8 @@ Everything signed or hashed is framed first:
 "isonomic-id/v1/" + domain + 0x00 + message
 ```
 
-The domain names the purpose (`log`, `grant`, `key`), so a signature or
+The domain names the purpose (`log`, `grant`, `key`, and the later
+`approval` and `transfer`), so a signature or
 digest made for one purpose is never valid for another.
 
 ## Encoding
@@ -135,7 +136,7 @@ It is not part of the frozen version 1 formats.
 | `v` | Version, 1 |
 | `iss` | Who agrees: the owner before or the owner after |
 | `sub` | The agent or app |
-| `from` | The verified owner before. Absent when there was none. |
+| `from` | The owner before (below). Absent when the log named none. |
 | `to` | The owner after |
 | `entry` | The ID of the log entry that makes the change |
 
@@ -143,28 +144,36 @@ Naming the entry pins everything it does, including the rotation keys it
 commits to, and makes the consent good for that entry only. To get the ID
 before publishing, the agent drafts the entry on a copy of its log.
 
-`transfer::verify_ownership(log, consents, keys, now, checks)` verifies the log and
-reports the owner it claims, the verified owner, and every move with who
+`transfer::verify_ownership(log, consents, keys, now, checks)` verifies the
+log and reports the owner it claims, the verified owner, and every move with who
 agreed:
 
-1. An entry is a move when it names an owner (the first entry's `ctl`, or a
-   `ctl` change) and leaves the log naming someone other than the verified
-   owner. Several changes in one entry count as their result.
-2. A move from a verified owner needs that owner's consent and the new
-   owner's. A move with no verified owner before, such as the first entry,
-   needs the new owner's only.
-3. A move without the consents it needs leaves the verified owner where it
-   was. The verified owner can still move the agent later.
-4. A consent counts when it is version 1, its signature verifies, its key
+1. A person has no owner: a person's log reports no moves and no verified
+   owner, whatever it names.
+2. An entry is a move when it names an owner (the first entry's `ctl`, or a
+   `ctl` change) and leaves the log naming someone other than the owner
+   before. Several changes in one entry count as their result.
+3. The owner before is the last owner reached by an agreed move, or, if
+   none, the first owner the log named. A move needs the consent of the
+   owner before and of the new owner. The first owner the log names needs
+   only its own. No agent or app owns itself.
+4. A move without the consents it needs leaves the verified owner where it
+   was. So consents left out can only take the answer back to an earlier
+   owner, never to one who did not agree.
+5. A consent counts when it is version 1, its signature verifies, its key
    speaks for its issuer at `now`, and it names this agent, this entry, and
    this `from` and `to`. Other consents are ignored, so a stray one never
-   blocks a good one. Only the first 64 are read.
+   blocks a good one. Each consent names one entry, so each is checked at
+   most once.
 
-As for grants, a consent's key must be current when it is checked. A host
-checks a move when it first sees it and keeps the answer, since an owner's
-keys may change later; a verifier that comes later may be unable to check an
-old move. An owner who has lost a device recovers it with the kit and then
-signs. Nothing stands in for an owner who does not sign.
+As for grants, a consent's key must be current when it is checked. A
+consent that names a move and is well signed, but by a key that does not
+speak for its issuer now, makes that side of the move unknown and the answer
+incomplete: the key may have been replaced since, or may never have been
+the issuer's. A host checks a move when it first sees it and keeps the
+answer. It passes the latest log it has accepted, since an older copy gives
+an older answer. An owner who has lost a device recovers it with the kit
+and then signs. Nothing stands in for an owner who does not sign.
 
 ## Ethereum
 
