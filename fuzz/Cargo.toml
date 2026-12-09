@@ -18,8 +18,10 @@ id-check = { path = "../crates/id-check" }
 id-core = { path = "../crates/id-core" }
 id-eth = { path = "../crates/id-eth" }
 id-grants = { path = "../crates/id-grants" }
+id-keys = { path = "../crates/id-keys" }
 id-recovery = { path = "../crates/id-recovery" }
 id-resource = { path = "../crates/id-resource" }
+id-stream = { path = "../crates/id-stream" }
 id-testkit = { path = "../crates/id-testkit" }
 
 [[bin]]
@@ -49,5 +51,23 @@ doc = false
 [[bin]]
 name = "phrase"
 path = "fuzz_targets/phrase.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "signed_formats"
+path = "fuzz_targets/signed_formats.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "ownership"
+path = "fuzz_targets/ownership.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "stream"
+path = "fuzz_targets/stream.rs"
 test = false
 doc = false
