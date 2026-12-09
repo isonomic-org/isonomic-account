@@ -41,8 +41,9 @@ Everything signed or hashed is framed first:
 "isonomic-id/v1/" + domain + 0x00 + message
 ```
 
-The domain names the purpose (`log`, `grant`, `key`), so a signature or
-digest made for one purpose is never valid for another.
+The domain names the purpose (`log`, `grant`, `key`, and the later
+`approval` and `transfer`), so a signature or digest made for one purpose
+is never valid for another.
 
 ## Encoding
 
@@ -117,6 +118,72 @@ What this does not stop: someone holding an unused rotation key from a lost,
 unlocked device can show a forged branch to a verifier that has never seen
 the real log. Publishing the latest entry's digest (`State::head`) to a chain
 closes that. This library defines the digest; it publishes nothing.
+
+## Ownership of agents and apps
+
+An agent's or app's log names its owner (`ctl`), and a move to a new owner
+is one entry, signed by the agent's own rotation key. The log shows what is
+claimed. Whether the owners agreed is a separate answer beside the log: the
+key log and its rules above do not change, and a log that verifies still
+verifies.
+
+A consent is an owner's signed agreement to one change of owner, in the
+envelope under the domain `transfer`. Its ID is the digest of its payload.
+It is not part of the frozen version 1 formats.
+
+| Field | Meaning |
+| --- | --- |
+| `v` | Version, 1 |
+| `iss` | Who agrees: the owner before or the owner after |
+| `sub` | The agent or app |
+| `from` | The owner before (below). Absent when the log named none. |
+| `to` | The owner after |
+| `entry` | The ID of the log entry that makes the change |
+
+Naming the entry pins everything it does, including the rotation keys it
+commits to, and makes the consent good for that entry only. To get the ID
+before publishing, the agent drafts the entry on a copy of its log.
+
+`transfer::verify_ownership(log, consents, keys, now, checks)` verifies the
+log and reports the owner it claims, the verified owner, and every move with who
+agreed:
+
+1. A person has no owner: a person's log reports no moves and no verified
+   owner, whatever it names.
+2. An entry is a move when it names an owner (the first entry's `ctl`, or a
+   `ctl` change) and leaves the log naming someone other than the owner
+   before. Several changes in one entry count as their result.
+3. The owner before is the last owner reached by an agreed move, or, if
+   none, the first owner the log named. A move needs the consent of the
+   owner before and of the new owner. The first owner the log names needs
+   only its own. No agent or app owns itself.
+4. A move without the consents it needs leaves the owner the moves reach
+   where it was, and makes the answer not verified for good: it may be a
+   move whose consents were left out, and later entries would then be
+   judged against the wrong owner. The answer is verified only when every
+   move was agreed, nothing is unknown, and the owner the log names is the
+   one the moves reach. So consents left out can only lose verification,
+   never produce it.
+5. A consent counts when it is version 1, its signature verifies, its key
+   speaks for its issuer at `now`, and it names this agent, this entry, and
+   this `from` and `to`. Other consents are ignored, so a stray one never
+   blocks a good one. Consents are grouped by entry first.
+
+As for grants, a consent's key must be current when it is checked. A consent
+that names a move and is well signed, but by a key that does not speak for
+its issuer now, makes that side of the move unknown and the answer
+incomplete: the key may have been replaced since, or may never have been the
+issuer's. A host checks a move when it first sees it and keeps the answer.
+It passes the latest log it has accepted, since an older copy gives an older
+answer, and takes consents only from the party it is checking: whoever
+supplies them can make the answer not verified or incomplete, though never
+verified for an owner who did not agree. An owner who has lost a device
+recovers it with the kit and then signs. Nothing stands in for an owner who
+does not sign. A former owner who kept a rotation key of the agent can write
+a competing branch, as for any key log (above); a verifier that has never
+seen the real log may accept it. So the new owner requires the moving entry
+to commit only to rotation keys the new owner holds, and the host keeps the
+log it accepted.
 
 ## Ethereum
 
