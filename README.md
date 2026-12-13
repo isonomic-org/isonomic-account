@@ -1,4 +1,4 @@
-# isonomic-id
+# isonomic-iam
 
 Identity and authority for Isonomic.
 
