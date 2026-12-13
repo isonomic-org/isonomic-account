@@ -1,6 +1,6 @@
 # Status
 
-Updated 9 Dec 2026.
+Updated 13 Dec 2026.
 
 ## Summary
 
@@ -12,7 +12,10 @@ verified chains, the Ethereum binding, the Mac key store (tested on the Intel
 Mac), fuzzing, frozen reference bytes, and `--locked` CI. Since then: the
 recovery kit, signed approvals for "ask first", owners' consents to moving an
 agent, and streams with signed checkpoints, none of which changes version 1.
-Issues 7, 8, 9, 14, 15 and 17 are closed.
+The log refuses to grow past its longest replayable length and refuses keys
+of the wrong length, both under test. Eight fuzz targets have run ten
+minutes each with no failure. Issues 7, 8, 9, 14, 15 and 17 are closed, and
+no pull request or issue is open in this repository.
 
 **Open.**
 
@@ -93,6 +96,7 @@ under both roles and replaces the recovery commitment.
 | `id-check` | The check function, tested over real key logs; a cache of verified chains |
 | `id-eth` | Key derivation, address, two-way binding, account address arithmetic |
 | `id-recovery` | The recovery kit: a 24-word phrase, recovery keys derived from it, the key a log is waiting for found without stored state, the Ethereum key restored. Pinned by `vectors/kit/vectors.txt`. |
+| `id-stream` | Rows chained by digest, signed checkpoints over a stream's head, verified from row 0 or from a trusted earlier point. Pinned by `vectors/stream/vectors.txt`; described in `docs/streams.md`. |
 | `id-testkit` | Principals, world, clock |
 | `spikes/root` | The evidence behind the root decision. Kept, not shipped. |
 
@@ -171,7 +175,7 @@ Newest first; the kit decisions of 6 Dec 2026 are lettered.
 | Ethereum key and address derived; two-way binding verifies offline; no chain call; allow-list | Done. |
 | Private keys stay in the key store; macOS store tested on the Intel Mac | Done. On the Intel Mac, P-256 and Ed25519 keys were made in the login keychain, signed, verified and destroyed. A test build may not use the secure chip, so P-256 fell back to the keychain, as designed. Rerun with `cargo test -p id-keys --test macos -- --ignored --nocapture`. |
 | Timings on the Intel Mac; three-link grant chain under 1 ms | Done. 256 µs for a first check and 7.2 µs from the cache on the Intel Mac. |
-| Decoders fuzzed for ten minutes | Done: five targets, ten minutes each, no failure. See below. |
+| Decoders fuzzed for ten minutes | Done: eight targets, ten minutes each, no failure. See below. |
 | Requests filed with the engine, harness, SDK and one other component | Done: isonomic-capsule R7, and requests to the others, pinned to `d39a507`; updates to `b16468e` proposed on 9 Dec 2026. |
 
 ## Timings
