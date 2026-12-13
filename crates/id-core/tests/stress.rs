@@ -99,6 +99,8 @@ fn append_stops_at_the_longest_log() {
     let next = vec![dev(&Ed::new(99_999)), kit(&Ed::new(2))];
     let appended = log.append(Vec::new(), next, u64::MAX, &rotation, &[]);
     assert_eq!(appended.err(), Some(LogError::TooLong));
+    assert_eq!(log.entries().len(), MAX_ENTRIES, "nothing was added");
+    assert_eq!(log.state().seq, MAX_ENTRIES as u64 - 1);
     Log::open(log.entries().to_vec(), &[]).expect("still opens");
 }
 
@@ -309,27 +311,47 @@ fn a_directory_keeps_the_first_branch_it_saw() {
 /// accept a signing key that no signature can ever match.
 #[test]
 fn a_log_refuses_a_key_of_the_wrong_length() {
-    let first = Ed::new(7);
-    let bad = PublicKey {
-        alg: KeyAlg::P256,
-        bytes: vec![4; 3],
-    };
-    let made = Log::create(
-        Kind::Person,
-        None,
-        vec![Op::add(first.public_key()), Op::add(bad.clone())],
-        vec![dev(&Ed::new(8))],
-        0,
-        &first,
-    );
-    assert_eq!(made.err(), Some(LogError::Malformed(0)));
+    // Empty, far too short, one byte either side of the right length, and
+    // for P-256 the compressed form, which version 1 does not use.
+    let wrong = [
+        (KeyAlg::P256, vec![0, 3, 33, 64, 66]),
+        (KeyAlg::Ed25519, vec![0, 3, 31, 33, 65]),
+    ];
+    for (alg, lens) in wrong {
+        for len in lens {
+            let bad = PublicKey {
+                alg,
+                bytes: vec![4; len],
+            };
+            assert!(!bad.has_valid_len(), "{alg:?} of {len} bytes");
+            let first = Ed::new(7);
+            let made = Log::create(
+                Kind::Person,
+                None,
+                vec![Op::add(first.public_key()), Op::add(bad.clone())],
+                vec![dev(&Ed::new(8))],
+                0,
+                &first,
+            );
+            assert_eq!(
+                made.err(),
+                Some(LogError::Malformed(0)),
+                "{alg:?} of {len} bytes in the first entry"
+            );
 
-    // The same key added in a later entry is refused there, and the log
-    // stays as it was.
-    let (mut log, rotation) = long_log(3);
-    let before = log.state().clone();
-    let next = vec![dev(&Ed::new(99_999)), kit(&Ed::new(2))];
-    let added = log.append(vec![Op::add(bad)], next, u64::MAX, &rotation, &[]);
-    assert_eq!(added.err(), Some(LogError::Malformed(3)));
-    assert_eq!(*log.state(), before);
+            // The same key added in a later entry is refused there, and the
+            // log stays as it was.
+            let (mut log, rotation) = long_log(3);
+            let before = log.state().clone();
+            let next = vec![dev(&Ed::new(99_999)), kit(&Ed::new(2))];
+            let added = log.append(vec![Op::add(bad)], next, u64::MAX, &rotation, &[]);
+            assert_eq!(
+                added.err(),
+                Some(LogError::Malformed(3)),
+                "{alg:?} of {len} bytes in a later entry"
+            );
+            assert_eq!(*log.state(), before);
+            assert_eq!(log.entries().len(), 3);
+        }
+    }
 }

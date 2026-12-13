@@ -79,10 +79,19 @@ fn decoding_refuses_trailing_bytes_oversize_and_bad_keys() {
     bytes.push(0);
     assert!(Signed::from_bytes(&bytes).is_err());
     assert_eq!(from_cbor::<u8>(&vec![0u8; 70_000]), Err(Error::TooLarge));
-    assert_eq!(
-        PublicKey::new(KeyAlg::Ed25519, vec![0; 31]),
-        Err(Error::BadKey)
-    );
+    for (alg, len) in [
+        (KeyAlg::Ed25519, 31),
+        (KeyAlg::Ed25519, 33),
+        (KeyAlg::P256, 33),
+        (KeyAlg::P256, 64),
+        (KeyAlg::P256, 66),
+    ] {
+        assert_eq!(
+            PublicKey::new(alg, vec![0; len]),
+            Err(Error::BadKey),
+            "{alg:?} of {len} bytes"
+        );
+    }
     assert!(from_cbor::<Signed>(&[0xff, 0x00, 0x13]).is_err());
 }
 
