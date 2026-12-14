@@ -30,6 +30,54 @@
 //! Not here yet: the account's address on the chain, the operations that
 //! create it and the key-change statements, which are computed from the
 //! contracts' own bindings.
+//!
+//! `docs/accounts.md` in the repository says the same in product terms.
+//!
+//! # Where to look
+//!
+//! | For | See |
+//! | --- | --- |
+//! | The account, its kind and its sign-in methods | [`Account`], [`AccountKind`], [`SignInMethods`], [`Method`], [`Email`] |
+//! | Letting a new computer in | [`Account::admit`], [`JoinRule`], [`JoinWay`], [`Admission`] |
+//! | Who outranks whom | [`KeyHolder`] |
+//! | The email login's key in the log | [`managed`] |
+//! | The computers in the account and the notice | [`devices`], [`new_computers`], [`Device`], [`NEW_COMPUTER_NOTICE`] |
+//! | Signing out | [`Account::sign_out_guard`], [`SignOutGuard`], [`sign_out_entry`] |
+//! | "Only this device" | [`Reach`], [`Step`], [`Gate`] |
+//! | The chain line on the account page | [`ChainStatus`], [`Network`], [`anchor_status`], [`AnchorStatus`], [`Anchor`], [`confirmed_len`] |
+//! | Why a change was refused | [`AccountError`] |
+//!
+//! # Example
+//!
+//! A computer starts local, signs in with email, and the account then
+//! says what a new computer needs:
+//!
+//! ```
+//! use iam_account::{Account, AccountKind, Email, JoinWay, KeyHolder};
+//! use id_core::PrincipalId;
+//!
+//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! let local = Account::local(PrincipalId::new("did:iso:example")?);
+//! assert_eq!(local.kind(), AccountKind::Local);
+//!
+//! // The email login checked a code and its key was committed in the log.
+//! let account = local.sign_in_with_email(Email::parse("ada@example.com")?)?;
+//! assert_eq!(account.kind().label(), "Email account");
+//! assert_eq!(account.id(), local.id());
+//!
+//! // Strict sign-in is off, so the email code alone lets a computer in.
+//! let admission = account.admit(JoinWay::EmailCode)?;
+//! assert_eq!(admission.signer, KeyHolder::EmailLogin);
+//!
+//! // With it on, the code is not enough; the recovery kit still is.
+//! let strict = account.set_strict(true)?;
+//! assert!(strict.admit(JoinWay::EmailCode).is_err());
+//! assert_eq!(strict.admit(JoinWay::RecoveryKit)?.signer, KeyHolder::RecoveryKit);
+//! # Ok(())
+//! # }
+//! ```
+
+#![warn(missing_docs)]
 
 mod account;
 mod devices;
@@ -47,6 +95,9 @@ pub use status::{anchor_status, confirmed_len, Anchor, AnchorStatus, ChainStatus
 use std::fmt;
 
 /// Why an account change was refused. Nothing changes when one is.
+///
+/// [`fmt::Display`] gives a short phrase in lower case for logs; the words
+/// a person sees are the engine's.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AccountError {
     /// The change needs a local identity, and this one is already an account.

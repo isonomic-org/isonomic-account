@@ -52,7 +52,14 @@ impl Email {
     pub const MAX_LEN: usize = 254;
 
     /// Reads an address: one `@`, a name before it, a domain with a dot
-    /// after it, no spaces or control characters.
+    /// after it, no spaces or control characters. Spaces around the text
+    /// are dropped first. That an address looks right says nothing about
+    /// whose it is: the email login's one-time code settles that.
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::BadEmail`] when the text is not such an address, is
+    /// longer than [`Email::MAX_LEN`], or its name is longer than 64 bytes.
     pub fn parse(text: &str) -> Result<Self, AccountError> {
         let text = text.trim();
         if text.len() > Self::MAX_LEN || text.chars().any(|c| c.is_whitespace() || c.is_control()) {
@@ -112,7 +119,8 @@ pub struct SignInMethods {
 }
 
 impl SignInMethods {
-    /// The methods, email first.
+    /// The methods the account has, email first: none for a local
+    /// identity, one or two for an account.
     pub fn list(&self) -> Vec<Method> {
         let email = self.email.clone().map(Method::Email);
         email
@@ -123,7 +131,7 @@ impl SignInMethods {
 }
 
 /// What signing out on this computer would need, decided before the
-/// dialog's button is shown.
+/// dialog's button is shown. [`Account::sign_out_guard`] gives it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SignOutGuard {
     /// Another computer stays in the account, or the kit is saved.
@@ -163,7 +171,8 @@ impl Account {
         }
     }
 
-    /// The identity whose key log this account is.
+    /// The identity whose key log this account is. It stays the same when
+    /// a local identity becomes an account.
     pub fn id(&self) -> &PrincipalId {
         &self.id
     }
@@ -185,6 +194,8 @@ impl Account {
     }
 
     /// For a wallet account, the wallet's address, which is the account's.
+    /// `None` for a local identity and for an email account, linked wallet
+    /// or not.
     pub fn wallet_address(&self) -> Option<Address> {
         match self.kind {
             AccountKind::Wallet => self.methods.wallet,
@@ -219,7 +230,12 @@ impl Account {
 
     /// A local identity becomes an email account after the email login
     /// checked a code and committed its managed key in this identity's log.
-    /// The identity is the same; nothing is reissued.
+    /// The identity is the same; nothing is reissued. The entry that
+    /// commits the key is [`crate::managed::commit_managed_entry`].
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::NotLocal`] when this is already an account.
     pub fn sign_in_with_email(&self, email: Email) -> Result<Self, AccountError> {
         if self.kind != AccountKind::Local {
             return Err(AccountError::NotLocal);
@@ -235,6 +251,12 @@ impl Account {
     /// the wallet's address. `log` is this identity's verified key log; the
     /// wallet is the one it binds, so the proof that the address is the
     /// person's was checked offline when the log was read.
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::NotLocal`] when this is already an account,
+    /// [`AccountError::OtherIdentity`] when `log` is another identity's, and
+    /// [`AccountError::NoWallet`] when it binds no wallet.
     pub fn connect_wallet(&self, log: &State) -> Result<Self, AccountError> {
         if self.kind != AccountKind::Local {
             return Err(AccountError::NotLocal);
@@ -248,6 +270,13 @@ impl Account {
 
     /// An email account links a wallet as one more key. The address of the
     /// account does not change. The wallet is the one `log` binds.
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::NotSignedIn`] for a local identity,
+    /// [`AccountError::WrongKind`] for a wallet account,
+    /// [`AccountError::OtherIdentity`] when `log` is another identity's, and
+    /// [`AccountError::NoWallet`] when it binds no wallet.
     pub fn link_wallet(&self, log: &State) -> Result<Self, AccountError> {
         self.need(AccountKind::Email)?;
         let wallet = self.bound_wallet(log)?;
@@ -258,6 +287,14 @@ impl Account {
 
     /// An email account unlinks its wallet, once `log` no longer binds it.
     /// A wallet account cannot: the wallet is its address.
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::WalletIsAccount`] for a wallet account,
+    /// [`AccountError::NotSignedIn`] for a local identity,
+    /// [`AccountError::OtherIdentity`] when `log` is another identity's,
+    /// [`AccountError::NoWallet`] when no wallet is linked, and
+    /// [`AccountError::StillBound`] while `log` still binds one.
     pub fn unlink_wallet(&self, log: &State) -> Result<Self, AccountError> {
         if self.kind == AccountKind::Wallet {
             return Err(AccountError::WalletIsAccount);
@@ -276,7 +313,14 @@ impl Account {
     }
 
     /// A wallet account adds an email address, so the account can be found
-    /// from a new computer. It stays a wallet account, with no managed key.
+    /// from a new computer. It stays a wallet account, with no managed key,
+    /// and the email code never lets a computer in ([`Account::admit`]).
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::NotSignedIn`] for a local identity and
+    /// [`AccountError::WrongKind`] for an email account, which changes its
+    /// address with [`Account::change_email`].
     pub fn add_email(&self, email: Email) -> Result<Self, AccountError> {
         self.need(AccountKind::Wallet)?;
         let mut next = self.clone();
@@ -285,6 +329,12 @@ impl Account {
     }
 
     /// Changes the address the email login keeps, after a code to each.
+    /// Open to both kinds of account.
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::NotSignedIn`] for a local identity and
+    /// [`AccountError::NoEmail`] when the account has no address to change.
     pub fn change_email(&self, email: Email) -> Result<Self, AccountError> {
         if !self.kind.is_account() {
             return Err(AccountError::NotSignedIn);
@@ -297,7 +347,14 @@ impl Account {
         Ok(next)
     }
 
-    /// A wallet account removes its email address.
+    /// A wallet account removes its email address. An email account
+    /// cannot: the address is how it is signed in to.
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::NotSignedIn`] for a local identity,
+    /// [`AccountError::WrongKind`] for an email account, and
+    /// [`AccountError::NoEmail`] when there is no address to remove.
     pub fn remove_email(&self) -> Result<Self, AccountError> {
         self.need(AccountKind::Wallet)?;
         if self.methods.email.is_none() {
@@ -308,7 +365,15 @@ impl Account {
         Ok(next)
     }
 
-    /// Turns an email account's strict sign-in on or off.
+    /// Turns an email account's strict sign-in on or off. While it is on, a
+    /// new computer needs the recovery kit or an approval from a computer
+    /// already in the account ([`crate::JoinRule::KitOrApproval`]). A wallet
+    /// account has no such switch, because it always asks for that.
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::NotSignedIn`] for a local identity and
+    /// [`AccountError::WrongKind`] for a wallet account.
     pub fn set_strict(&self, on: bool) -> Result<Self, AccountError> {
         self.need(AccountKind::Email)?;
         let mut next = self.clone();
@@ -317,7 +382,18 @@ impl Account {
     }
 
     /// What signing out on this computer needs. `computers` counts the
-    /// computers in the account, this one included.
+    /// computers in the account, this one included, and `kit_saved` says
+    /// whether the person saved the recovery kit.
+    ///
+    /// With another computer in the account or the kit saved, signing out
+    /// goes ahead. Otherwise the last computer is leaving: a wallet account
+    /// and an email account with strict sign-in off are warned and told
+    /// what brings the account back, and an email account with strict
+    /// sign-in on is asked to save the kit first, since nothing else would.
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::NotSignedIn`] for a local identity.
     pub fn sign_out_guard(
         &self,
         computers: usize,

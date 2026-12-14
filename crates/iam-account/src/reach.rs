@@ -71,6 +71,11 @@ impl Reach {
     }
 
     /// [`Reach::gate`] as a result, for a step a person asked for.
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::OnlyThisDevice`] while the switch is on, whatever
+    /// the step.
     pub fn allow(self, step: Step) -> Result<(), AccountError> {
         match self.gate(step) {
             Gate::Go => Ok(()),

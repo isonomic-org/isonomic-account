@@ -7,6 +7,9 @@ use crate::{Account, AccountError, AccountKind};
 use id_core::log::Role;
 
 /// Who holds a rotation key of the account.
+///
+/// The recovery kit comes first: it outranks the computers and the email
+/// login, and nothing outranks it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum KeyHolder {
     /// One of the person's computers, in its own secure chip.
@@ -66,6 +69,10 @@ pub enum JoinRule {
 impl JoinRule {
     /// The rule for an account of this kind. A local identity has no other
     /// computers to join.
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::NotSignedIn`] for [`AccountKind::Local`].
     pub fn of(kind: AccountKind, strict: bool) -> Result<Self, AccountError> {
         match kind {
             AccountKind::Local => Err(AccountError::NotSignedIn),
@@ -82,7 +89,8 @@ impl JoinRule {
         }
     }
 
-    /// The words the sign-in step shows when the email code is not enough.
+    /// The words the sign-in step shows when the email code is not enough,
+    /// `None` under the rule where it is.
     pub fn refusal(self) -> Option<&'static str> {
         match self {
             JoinRule::EmailCodeAlone => None,
@@ -92,6 +100,7 @@ impl JoinRule {
 }
 
 /// A new computer let in: who signs the entry that adds it, and who is told.
+/// [`Account::admit`] gives it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Admission {
     /// The holder whose rotation key signs the entry that adds the computer.
@@ -105,6 +114,10 @@ pub struct Admission {
 
 impl Account {
     /// What this account asks of a new computer.
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::NotSignedIn`] for a local identity.
     pub fn join_rule(&self) -> Result<JoinRule, AccountError> {
         JoinRule::of(self.kind(), self.strict())
     }
@@ -113,6 +126,13 @@ impl Account {
     /// signs it in. The email login acts on the code alone only for an
     /// email account with strict sign-in off; a wallet account never uses
     /// the email code, even when it has an email address.
+    ///
+    /// # Errors
+    ///
+    /// [`AccountError::NotSignedIn`] for a local identity. For the email
+    /// code where it is not enough: [`AccountError::NeedsKitOrApproval`]
+    /// from an email account with strict sign-in on, and
+    /// [`AccountError::WrongKind`] from a wallet account.
     pub fn admit(&self, way: JoinWay) -> Result<Admission, AccountError> {
         let rule = self.join_rule()?;
         if !rule.admits(way) {
