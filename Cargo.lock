@@ -256,6 +256,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "iam-account"
+version = "0.0.0"
+dependencies = [
+ "id-core",
+ "id-eth",
+ "id-keys",
+]
+
+[[package]]
 name = "id-check"
 version = "0.0.0"
 dependencies = [
