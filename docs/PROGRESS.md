@@ -1,5 +1,21 @@
 # Progress
 
+## 14 Dec 2026, the account crate under generated cases
+
+- `iam-account` gets tests over generated cases with fixed seeds:
+  `email_props.rs` reads 20,000 generated texts as email addresses;
+  `account_props.rs` holds the join rule, strict sign-in, wallet linking
+  and "Only this device" to plain models over random histories of account
+  changes; `managed_props.rs` mutates the
+  managed key's entries one commitment at a time, on accounts of one to
+  four computers, and checks each change beyond the step is refused with
+  nothing appended.
+- Fixed: an email address is also limited to 254 bytes once its domain is
+  in lower case, which can take more bytes than the domain as typed.
+- Fixed: an email account can unlink its wallet once the key log binds
+  another wallet in its place; only the linked wallet still bound holds the
+  unlink back.
+
 ## 14 Dec 2026, the managed key's entries made exact
 
 - `managed::admit_entry` takes the joining computer's device key and its

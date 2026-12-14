@@ -68,7 +68,13 @@ impl Email {
         if domain.contains('@') {
             return Err(AccountError::BadEmail);
         }
-        Ok(Email(format!("{name}@{}", domain.to_lowercase())))
+        // Lower case can take more bytes than the domain as typed, so the
+        // limit holds for the address kept as well.
+        let address = format!("{name}@{}", domain.to_lowercase());
+        if address.len() > Self::MAX_LEN {
+            return Err(AccountError::BadEmail);
+        }
+        Ok(Email(address))
     }
 
     /// The address as text.
@@ -257,17 +263,18 @@ impl Account {
     }
 
     /// An email account unlinks its wallet, once `log` no longer binds it.
-    /// A wallet account cannot: the wallet is its address.
+    /// A log that binds another wallet since does not hold the linked one
+    /// back. A wallet account cannot: the wallet is its address.
     pub fn unlink_wallet(&self, log: &State) -> Result<Self, AccountError> {
         if self.kind == AccountKind::Wallet {
             return Err(AccountError::WalletIsAccount);
         }
         self.need(AccountKind::Email)?;
         self.same_identity(log)?;
-        if self.methods.wallet.is_none() {
+        let Some(linked) = self.methods.wallet else {
             return Err(AccountError::NoWallet);
-        }
-        if id_eth::bound_address(log).is_some() {
+        };
+        if id_eth::bound_address(log) == Some(linked) {
             return Err(AccountError::StillBound);
         }
         let mut next = self.clone();
