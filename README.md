@@ -33,6 +33,9 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace
 ```
 
+CI also runs `cargo deny` (`deny.toml`), a build on the workspace's
+`rust-version`, and `cargo doc` with warnings as errors.
+
 - One task per branch and pull request. Merge when every check is green.
 - The ID format, the grant format and the check function are shared
   contracts. Once frozen, a change to any of them gets the label

@@ -1,5 +1,17 @@
 # Progress
 
+## 14 Dec 2026, stricter CI
+
+- `cargo deny` checks advisories, licences, sources and bans. The bans
+  allow-list is `docs/deps-allow.txt`, appended to `deny.toml` in CI, so
+  there is still one list.
+- The workspace is built on its `rust-version` (1.86), and the docs are
+  built with warnings as errors. Both use the build cache.
+- No semver check: no crate is published.
+- RUSTSEC-2026-0387, timing leaks in crypto-bigint 0.5 through k256 and
+  p256 0.13, is ignored with its reason in `deny.toml`. The fix needs the
+  0.14 line of both, a change of its own.
+
 ## 14 Dec 2026, the managed key's entries made exact
 
 - `managed::admit_entry` takes the joining computer's device key and its
