@@ -22,7 +22,8 @@
 //! not a continuation of it.
 
 use crate::{
-    from_cbor, to_cbor, Digest, KeyResolver, PrincipalId, PublicKey, Signed, Signer, Timestamp,
+    from_cbor, to_cbor, Digest, Error, KeyResolver, PrincipalId, PublicKey, Signed, Signer,
+    Timestamp,
 };
 use ring::rand::{SecureRandom, SystemRandom};
 use serde::{Deserialize, Serialize};
@@ -182,8 +183,9 @@ pub struct Entry {
 pub enum LogError {
     Empty,
     TooLong,
-    /// The entry does not decode, has the wrong version or position, or adds
-    /// a key whose length does not match its scheme.
+    /// The entry does not decode, has the wrong version or position, adds a
+    /// key whose length does not match its scheme, or is too large to be
+    /// encoded.
     Malformed(u64),
     BadSignature(u64),
     /// The entry does not follow the one before it.
@@ -196,7 +198,8 @@ pub enum LogError {
     Reused(u64),
     /// A device rotation key tried to change the recovery commitments.
     RecoveryChanged(u64),
-    /// A binding has no checker, or its proof does not verify.
+    /// A binding has no checker, its proof does not verify, or it is in the
+    /// first entry.
     Binding(u64),
     /// The key store refused to sign.
     Signing,
@@ -211,7 +214,48 @@ pub enum LogError {
 
 impl fmt::Display for LogError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{self:?}")
+        match self {
+            LogError::Empty => write!(f, "the log has no entries"),
+            LogError::TooLong => write!(f, "the log has more than {MAX_ENTRIES} entries"),
+            LogError::Malformed(n) => write!(
+                f,
+                "entry {n} is malformed: it does not decode, has the wrong version or \
+                 position, adds a key of the wrong length, or is too large"
+            ),
+            LogError::BadSignature(n) => write!(f, "the signature of entry {n} does not verify"),
+            LogError::BrokenChain(n) => {
+                write!(f, "entry {n} does not follow the entry before it")
+            }
+            LogError::GenesisSigner => {
+                write!(f, "the first entry is not signed by a key it adds")
+            }
+            LogError::NotCommitted(n) => write!(
+                f,
+                "entry {n} is signed by a key the entry before it did not commit to"
+            ),
+            LogError::Reused(n) => write!(
+                f,
+                "entry {n} commits again to the rotation key that signed it"
+            ),
+            LogError::RecoveryChanged(n) => write!(
+                f,
+                "entry {n} changes the recovery keys but is signed by a device key"
+            ),
+            LogError::Binding(n) => write!(
+                f,
+                "entry {n} has a binding that has no checker, does not verify, or is in the \
+                 first entry"
+            ),
+            LogError::Signing => write!(f, "the key store refused to sign the entry"),
+            LogError::Fork { at, by_recovery } => {
+                let role = if *by_recovery { "recovery" } else { "device" };
+                write!(
+                    f,
+                    "the log parts ways with the one accepted before at entry {at}, \
+                     with an entry signed by a {role} key"
+                )
+            }
+        }
     }
 }
 
@@ -351,7 +395,10 @@ pub fn replay(log: &[Signed], checks: &[&dyn BindingCheck]) -> Result<State, Log
 
 fn seal(entry: &Entry, signer: &dyn Signer) -> Result<Signed, LogError> {
     let payload = to_cbor(entry).map_err(|_| LogError::Malformed(entry.seq))?;
-    Signed::seal(DOMAIN, payload, signer).map_err(|_| LogError::Signing)
+    Signed::seal(DOMAIN, payload, signer).map_err(|e| match e {
+        Error::TooLarge => LogError::Malformed(entry.seq),
+        _ => LogError::Signing,
+    })
 }
 
 /// A log its owner can add to.

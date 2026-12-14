@@ -47,7 +47,9 @@ or digest made for one purpose is never valid for another.
 
 ## Encoding
 
-CBOR, at most 64 KiB, at most 32 levels deep, no trailing bytes.
+CBOR, at most 64 KiB, at most 32 levels deep, no trailing bytes. The limit
+is on the whole envelope: a payload whose envelope would be larger is refused
+when it is signed, so everything signed can be stored and read back.
 
 Signatures and IDs are computed over bytes exactly as received. Nothing is
 re-encoded before it is verified, so no two encoders ever have to agree byte

@@ -42,7 +42,7 @@ impl KeyAlg {
 
 impl PublicKey {
     /// Builds a key, checking only its length. A key that is not on its
-    /// curve fails at the first verification.
+    /// curve fails every verification with [`Error::BadSignature`].
     pub fn new(alg: KeyAlg, bytes: Vec<u8>) -> Result<Self, Error> {
         let key = PublicKey { alg, bytes };
         if !key.has_valid_len() {
@@ -58,7 +58,13 @@ impl PublicKey {
     }
 
     /// Checks `sig` over `msg` under `domain`.
+    ///
+    /// A key of the wrong length is [`Error::BadKey`]; anything else that
+    /// does not verify is [`Error::BadSignature`].
     pub fn verify(&self, domain: &str, msg: &[u8], sig: &[u8]) -> Result<(), Error> {
+        if !self.has_valid_len() {
+            return Err(Error::BadKey);
+        }
         let framed = frame(domain, msg);
         let result = match self.alg {
             KeyAlg::Ed25519 => UnparsedPublicKey::new(&ED25519, &self.bytes).verify(&framed, sig),

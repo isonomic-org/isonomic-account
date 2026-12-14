@@ -4,8 +4,9 @@
 //! The key log, through the life of one identity.
 
 use id_core::log::{replay, Commitment, Directory, Kind, Log, LogError, Op};
-use id_core::{KeyAlg, KeyResolver, Signed, Signer};
+use id_core::{KeyAlg, KeyResolver, Signed, Signer, MAX_ENCODED_BYTES};
 use id_keys::{KeyStore, MemoryKeyStore, StoredKey};
+use serde_bytes::ByteBuf;
 use std::sync::Arc;
 
 struct Keys(Arc<dyn KeyStore>);
@@ -270,4 +271,92 @@ fn a_key_committed_under_both_roles_signs_as_a_recovery_key() {
         };
         assert_eq!(directory.accept(log.entries(), &[]).err(), Some(fork));
     }
+}
+
+/// Every entry a log takes can be stored and read back: one too large to
+/// encode is refused, and the log stays as it was.
+#[test]
+fn an_entry_too_large_to_store_is_refused_and_changes_nothing() {
+    let keys = Keys::new();
+    let (mut log, d1, r1, k1) = person(&keys);
+    let before = log.state().clone();
+    let d2 = keys.make("d2");
+    let r1b = keys.make("r1b");
+    // The entry alone fits the size limit, the signed entry does not; then
+    // one where the entry alone is too large.
+    for len in [MAX_ENCODED_BYTES - 400, MAX_ENCODED_BYTES + 1] {
+        let big = Op::AddKey {
+            key: d2.public_key(),
+            enc: Some(ByteBuf::from(vec![7u8; len])),
+        };
+        let next = vec![dev(&r1b), kit(&k1)];
+        let added = log.append(vec![big.clone()], next, 110, &r1, &[]);
+        assert_eq!(added.err(), Some(LogError::Malformed(1)), "{len} bytes");
+        assert_eq!(*log.state(), before);
+        assert_eq!(log.entries().len(), 1);
+
+        let ops = vec![add(&d1), big];
+        let made = Log::create(Kind::Person, None, ops, vec![dev(&r1b)], 100, &d1);
+        assert_eq!(made.err(), Some(LogError::Malformed(0)), "{len} bytes");
+    }
+
+    // A large entry that still fits is taken, and what is stored replays.
+    let fits = Op::AddKey {
+        key: d2.public_key(),
+        enc: Some(ByteBuf::from(vec![7u8; MAX_ENCODED_BYTES - 2000])),
+    };
+    let next = vec![dev(&r1b), kit(&k1)];
+    log.append(vec![fits], next, 110, &r1, &[]).expect("append");
+    let stored: Vec<Vec<u8>> = log
+        .entries()
+        .iter()
+        .map(|e| e.to_bytes().expect("encode"))
+        .collect();
+    let read: Vec<Signed> = stored
+        .iter()
+        .map(|b| Signed::from_bytes(b).expect("decode"))
+        .collect();
+    assert_eq!(replay(&read, &[]).expect("replay"), *log.state());
+}
+
+/// An error says in words what was refused and where.
+#[test]
+fn errors_read_as_sentences() {
+    let all = [
+        LogError::Empty,
+        LogError::TooLong,
+        LogError::Malformed(3),
+        LogError::BadSignature(3),
+        LogError::BrokenChain(3),
+        LogError::GenesisSigner,
+        LogError::NotCommitted(3),
+        LogError::Reused(3),
+        LogError::RecoveryChanged(3),
+        LogError::Binding(3),
+        LogError::Signing,
+        LogError::Fork {
+            at: 3,
+            by_recovery: true,
+        },
+    ];
+    let mut seen = std::collections::BTreeSet::new();
+    for e in &all {
+        let text = e.to_string();
+        assert_ne!(text, format!("{e:?}"), "{e:?}");
+        assert!(text.contains(' '), "{e:?}: {text}");
+        assert!(!text.contains(['{', '(', '\n']), "{e:?}: {text}");
+        assert!(!text.contains("  "), "{e:?}: {text}");
+        assert!(seen.insert(text), "{e:?} reads like another error");
+    }
+    assert_eq!(
+        LogError::NotCommitted(3).to_string(),
+        "entry 3 is signed by a key the entry before it did not commit to"
+    );
+    assert_eq!(
+        LogError::TooLong.to_string(),
+        "the log has more than 4096 entries"
+    );
+    let fork = |by_recovery| LogError::Fork { at: 2, by_recovery }.to_string();
+    assert!(fork(true).contains("entry 2") && fork(true).contains("recovery key"));
+    assert!(fork(false).contains("entry 2") && fork(false).contains("device key"));
 }
