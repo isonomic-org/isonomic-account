@@ -53,6 +53,19 @@ pub fn devices(log: &Log) -> Vec<Device> {
     out
 }
 
+/// What every computer already in the account shows when a new one joins.
+pub const NEW_COMPUTER_NOTICE: &str = "A new computer signed in to your account";
+
+/// The computers in `now` that were not in `seen`: the ones to show
+/// [`NEW_COMPUTER_NOTICE`] for, oldest first. `seen` is the list this
+/// computer last showed; `now` is [`devices`] of the log just read.
+pub fn new_computers(seen: &[Device], now: &[Device]) -> Vec<Device> {
+    now.iter()
+        .filter(|d| !seen.iter().any(|s| s.key == d.key))
+        .cloned()
+        .collect()
+}
+
 /// Signs this computer out of the account: one entry that removes its own
 /// device key, signed by its committed rotation key. It needs no network;
 /// the change reaches the chain when the computer is next online.

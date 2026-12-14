@@ -1,0 +1,76 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! "Only this device": what the account may reach while it is on.
+
+use crate::AccountError;
+
+/// Whether "Only this device" is on for this computer. While it is, the
+/// account reads nothing from the chain and does not contact the email
+/// login; everything already on the computer keeps working.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Reach {
+    /// The switch. Off by default.
+    pub only_this_device: bool,
+}
+
+/// An account step that may need the network.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Step {
+    /// A background read of the account's head on the chain.
+    ChainCheck,
+    /// Signing in with email or connecting a wallet.
+    SignIn,
+    /// Signing this computer out of the account.
+    SignOut,
+    /// Linking or unlinking a wallet.
+    LinkWallet,
+    /// Adding, changing or removing the email address.
+    ChangeEmail,
+    /// Turning strict sign-in on or off.
+    SetStrict,
+    /// Closing the account.
+    Close,
+}
+
+/// What to do with a step under the current [`Reach`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Gate {
+    /// Go ahead.
+    Go,
+    /// Skip it quietly; the account shows "Checking paused".
+    Paused,
+    /// Ask the person to turn "Only this device" off first. Nothing is sent
+    /// until they do.
+    TurnOffFirst,
+}
+
+impl Reach {
+    /// True when the account may read the chain.
+    pub fn chain(self) -> bool {
+        !self.only_this_device
+    }
+
+    /// True when the account may contact the email login.
+    pub fn email_login(self) -> bool {
+        !self.only_this_device
+    }
+
+    /// What to do with `step`. Background chain checks pause; every step a
+    /// person asks for waits until the switch is off.
+    pub fn gate(self, step: Step) -> Gate {
+        match (self.only_this_device, step) {
+            (false, _) => Gate::Go,
+            (true, Step::ChainCheck) => Gate::Paused,
+            (true, _) => Gate::TurnOffFirst,
+        }
+    }
+
+    /// [`Reach::gate`] as a result, for a step a person asked for.
+    pub fn allow(self, step: Step) -> Result<(), AccountError> {
+        match self.gate(step) {
+            Gate::Go => Ok(()),
+            Gate::Paused | Gate::TurnOffFirst => Err(AccountError::OnlyThisDevice),
+        }
+    }
+}

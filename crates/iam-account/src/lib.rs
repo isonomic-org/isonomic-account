@@ -14,6 +14,16 @@
 //! ([`ChainStatus`]), how the log a computer holds compares with the head
 //! stored on the chain ([`anchor_status`]), the computers in the account
 //! ([`devices`]) and signing out ([`sign_out_entry`], [`Account::sign_out_guard`]).
+//!
+//! A new computer gets into an email account with the email code alone,
+//! and every other computer of the account is told ([`Account::admit`],
+//! [`new_computers`]). With strict sign-in on, and always for a wallet
+//! account, it needs the recovery kit or an approval from a computer
+//! already in the account. The email login's key is one of the account's
+//! device keys, held in a secure enclave, so the recovery kit outranks it
+//! ([`KeyHolder`], [`managed`]). "Only this device" pauses the chain checks
+//! and every call to the email login ([`Reach`]).
+//!
 //! It opens no connection: the engine reads the chain and talks to the
 //! email login, and hands the answers in.
 //!
@@ -23,10 +33,15 @@
 
 mod account;
 mod devices;
+mod join;
+pub mod managed;
+mod reach;
 mod status;
 
 pub use account::{Account, AccountKind, Email, Method, SignInMethods, SignOutGuard};
-pub use devices::{devices, sign_out_entry, Device};
+pub use devices::{devices, new_computers, sign_out_entry, Device, NEW_COMPUTER_NOTICE};
+pub use join::{Admission, JoinRule, JoinWay, KeyHolder};
+pub use reach::{Gate, Reach, Step};
 pub use status::{anchor_status, confirmed_len, Anchor, AnchorStatus, ChainStatus, Network};
 
 use std::fmt;
@@ -54,6 +69,17 @@ pub enum AccountError {
     OtherIdentity,
     /// The key is not one of the account's current device keys.
     NotADevice,
+    /// The account asks for the recovery kit or an approval from one of its
+    /// computers, not only the email code.
+    NeedsKitOrApproval,
+    /// The key is not the email login's managed key.
+    NotManaged,
+    /// The change needs a recovery key.
+    NotRecovery,
+    /// The entry does not do what the step says, and only that.
+    BadEntry,
+    /// "Only this device" is on; it is to be turned off first.
+    OnlyThisDevice,
     /// The key log refused the entry.
     Log(id_core::log::LogError),
 }
@@ -73,6 +99,16 @@ impl fmt::Display for AccountError {
             }
             AccountError::OtherIdentity => write!(f, "the key log is another identity's"),
             AccountError::NotADevice => write!(f, "not a device key of the account"),
+            AccountError::NeedsKitOrApproval => {
+                write!(
+                    f,
+                    "the recovery kit or another computer's approval is needed"
+                )
+            }
+            AccountError::NotManaged => write!(f, "not the email login's key"),
+            AccountError::NotRecovery => write!(f, "needs a recovery key"),
+            AccountError::BadEntry => write!(f, "the entry does more or less than the step"),
+            AccountError::OnlyThisDevice => write!(f, "turn off Only this device first"),
             AccountError::Log(e) => write!(f, "key log: {e}"),
         }
     }

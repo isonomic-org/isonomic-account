@@ -4,6 +4,7 @@
 //! The account and the chain: the head stored on the chain compared with
 //! the log a computer holds, and the line the account page shows.
 
+use crate::Reach;
 use id_core::log::{Log, DOMAIN};
 use id_core::Digest;
 
@@ -98,6 +99,9 @@ pub enum ChainStatus {
     Checking,
     /// The chain names a key history this computer's does not lead to.
     ForkFound,
+    /// "Only this device" is on, so the chain is not read. The last answer
+    /// stays as it was.
+    CheckingPaused,
 }
 
 impl ChainStatus {
@@ -107,6 +111,22 @@ impl ChainStatus {
         if network == Network::NotLive {
             return ChainStatus::NotOnChainYet;
         }
+        Self::read(network, anchor)
+    }
+
+    /// As [`ChainStatus::of`], with "Only this device" taken into account.
+    /// Before the network is live there is nothing to check, so the line
+    /// still reads "Not on the chain yet".
+    pub fn with_reach(network: Network, anchor: Option<AnchorStatus>, reach: Reach) -> Self {
+        match Self::of(network, anchor) {
+            ChainStatus::NotOnChainYet if network == Network::NotLive => ChainStatus::NotOnChainYet,
+            _ if !reach.chain() => ChainStatus::CheckingPaused,
+            status => status,
+        }
+    }
+
+    fn read(network: Network, anchor: Option<AnchorStatus>) -> Self {
+        debug_assert_eq!(network, Network::Live);
         match anchor {
             None | Some(AnchorStatus::Behind { .. }) => ChainStatus::Checking,
             Some(AnchorStatus::NotAnchored) => ChainStatus::NotOnChainYet,
@@ -122,6 +142,7 @@ impl ChainStatus {
             ChainStatus::OnChain => "On the chain",
             ChainStatus::Checking => "Checking",
             ChainStatus::ForkFound => "Fork found",
+            ChainStatus::CheckingPaused => "Checking paused",
         }
     }
 

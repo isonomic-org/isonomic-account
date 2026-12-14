@@ -3,7 +3,7 @@
 
 //! What an account is and how it is signed in to.
 
-use crate::{AccountError, AnchorStatus, ChainStatus, Network};
+use crate::{AccountError, AnchorStatus, ChainStatus, Network, Reach};
 use id_core::log::State;
 use id_core::PrincipalId;
 use id_eth::Address;
@@ -202,6 +202,19 @@ impl Account {
         self.kind
             .is_account()
             .then(|| ChainStatus::of(network, anchor))
+    }
+
+    /// As [`Account::chain_status`], showing "Checking paused" while "Only
+    /// this device" is on and the network is live.
+    pub fn chain_status_with(
+        &self,
+        network: Network,
+        anchor: Option<AnchorStatus>,
+        reach: Reach,
+    ) -> Option<ChainStatus> {
+        self.kind
+            .is_account()
+            .then(|| ChainStatus::with_reach(network, anchor, reach))
     }
 
     /// A local identity becomes an email account after the email login
