@@ -1,6 +1,6 @@
 # Status
 
-Updated 13 Dec 2026.
+Updated 14 Dec 2026.
 
 ## Summary
 
@@ -34,6 +34,17 @@ no pull request or issue is open in this repository.
 - **Issue 15:** signed checkpoints for data are built (`id-stream`, specified
   in `docs/spec.md`).
 - **Not decided:** the account factory, so no smart-account address is bound.
+- **Version 2 formats, proposed.** The account-address identifier, the
+  genesis record, wallet keys, P-256 recovery keys, the key-change statement,
+  new domains, organisations and per-device rotation keys are written up as
+  exact bytes in `docs/spec-v2.md` with draft vectors under
+  `vectors/v2-draft/`, on the branch `iam2-spec-v2`. It changes no code and
+  waits for the owner's approval with `needs-master`. Version 2 code waits
+  for that approval.
+- **The account crate** (`iam-account`: genesis, address, operations, key
+  changes, anchor status) needs the contracts' shared bindings, and this
+  public repository cannot build against `isonomic-contracts` while that
+  repository is private. It waits for that to change.
 
 **Must know.**
 
@@ -45,7 +56,12 @@ no pull request or issue is open in this repository.
   change only with the `needs-master` label. Never edit
   `vectors/v1/vectors.txt` by hand; a new format version gets `vectors/v2/`.
 - **Names.** CI fails if the older product name appears anywhere, history
-  included.
+  included. The product is Isonomic IAM; the name it had before stays only
+  in frozen wire values, listed in `crates/id-core/tests/names.rs`, which
+  fails on any other occurrence and on a listed value that is gone.
+- **`CONTRACTS_REF`** pins the commit of `isonomic-contracts` this
+  repository is written against (`9fe3a41`). Move it by hand, with the
+  reason in the pull request.
 - **CI.** `main` is protected by org rulesets: pull requests only, merged
   once green. Pull requests and pushes to `main` run on Linux only; macOS
   is added only on manual and scheduled runs, and `ci.yml` has neither

@@ -1,5 +1,16 @@
 # Progress
 
+## 14 Dec 2026, the name and the contracts pin
+
+- The prose says Isonomic IAM: `README.md`, `NOTICE`, `SECURITY.md`,
+  `docs/`. Crate names and every frozen wire value are unchanged, and the
+  vectors are untouched.
+- `names.rs` lists every place the earlier name is still allowed and fails
+  on any other.
+- `CONTRACTS_REF` pins `isonomic-contracts` at `9fe3a41`.
+- The version 2 format proposal is on the branch `iam2-spec-v2`, waiting
+  for the owner.
+
 ## 9 Dec 2026, fuzzing the new formats
 
 - Three fuzz targets, ten minutes each, no failure: `signed_formats`
