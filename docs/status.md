@@ -29,10 +29,6 @@ no pull request or issue is open in this repository.
   and owners' consents, are proposed in isonomic-capsule #139 and
   isonomic-harness #119. Answer their questions; do not change the frozen
   formats to suit them without `needs-master`.
-- **Issue 14:** the recovery kit is built (`id-recovery`, below). The
-  small items left around it are listed under "Open" at the end of this file.
-- **Issue 15:** signed checkpoints for data are built (`id-stream`, specified
-  in `docs/spec.md`).
 - **Not decided:** the account factory, so no smart-account address is bound.
 - **Version 2 formats, proposed.** The account-address identifier, the
   genesis record, wallet keys, P-256 recovery keys, the key-change statement,
@@ -40,13 +36,23 @@ no pull request or issue is open in this repository.
   exact bytes in `docs/spec-v2.md` with draft vectors under
   `vectors/v2-draft/`, on the branch `iam2-spec-v2`. It changes no code and
   waits for the owner's approval with `needs-master`. Version 2 code waits
-  for that approval.
+  for that approval. No pull request is open for it yet.
+- **The managed key in version 2, proposed** on the branch
+  `iam12-managed-key-spec`, which continues that proposal: how the email
+  login's key is named in the log, the entry at email sign-in, the entry
+  and statement that add a computer, and its removal by a recovery key,
+  each with draft vectors. No code or contract encoding changes; it waits
+  for the same approval.
+- **Waiting for that approval:** version 2 formats in code, the sign-in
+  challenge a device key signs for a service or an app, managed
+  commitments in `id-core`, and wallet connection.
 - **The account crate** (`iam-account`). Its first part is built: the
   account model and everything that needs no contract bindings (below).
   The account's address on the chain, the operations that create it and
   the key-change statements need the contracts' shared bindings, and this
   public repository cannot build against `isonomic-contracts` while that
-  repository is private. They wait for that to change.
+  repository is private. They wait for that to change; it was still
+  private on 14 Dec 2026, so `CONTRACTS_REF` has not moved.
 - **New computers and the managed key, built.** An email code alone signs a
   new computer into an email account, and every other computer shows a
   notice. Strict sign-in, off by default, asks for the recovery kit or an
@@ -59,8 +65,8 @@ no pull request or issue is open in this repository.
   key. "Only this device" pauses chain checks and every call to the email
   login, and signing out waits for it to be off, since sign-out also tells
   the email login and the other computers. The log does not yet name which
-  commitment is the managed one (a version 2 item); the computer keeps its
-  fingerprint.
+  commitment is the managed one (proposed for version 2, above); the
+  computer keeps its fingerprint.
 - **Not built, open:** the flow that takes an email account out of the
   managed login, and the export file.
 

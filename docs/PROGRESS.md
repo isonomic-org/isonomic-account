@@ -1,5 +1,15 @@
 # Progress
 
+## 14 Dec 2026, the managed key proposed for version 2
+
+- The branch `iam12-managed-key-spec` adds the managed key of an email
+  account to the version 2 proposal: its name in the log, the entry at
+  email sign-in, the entry and statement that add a computer, and its
+  removal by a recovery key, with draft vectors. Nothing on `main` changes
+  format or code.
+- `isonomic-contracts` is still private, so the account's address and
+  operations still wait, and `CONTRACTS_REF` stays at `9fe3a41`.
+
 ## 14 Dec 2026, the managed key's entries made exact
 
 - `managed::admit_entry` takes the joining computer's device key and its
