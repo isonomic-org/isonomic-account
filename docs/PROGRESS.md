@@ -1,5 +1,21 @@
 # Progress
 
+## 14 Dec 2026, account fixes: sign-out, a paused fork, managing it oneself
+
+- `sign_out_entry` checks the entry's commitments: exactly the current ones
+  without the signing rotation key's. Signing out can no longer drop the
+  email login's key or another computer's rotation key, and a recovery key
+  is refused as the signer.
+- With "Only this device" on, a fork already found still reads "Fork
+  found" instead of "Checking paused".
+- `Account::leave_managed` ("Manage it myself"): once the recovery kit's
+  entry has taken the managed key out of the log, the account has no email,
+  no managed key and no strict sign-in. The email code then lets no
+  computer in, and the sign-out guard asks for the kit first on the last
+  computer. Strict sign-in needs a managed key.
+- The test that keeps the earlier product name to frozen values matches it
+  only as a whole name, so words such as "identity" after it are prose.
+
 ## 14 Dec 2026, the managed key's entries made exact
 
 - `managed::admit_entry` takes the joining computer's device key and its

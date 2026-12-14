@@ -100,7 +100,7 @@ pub enum ChainStatus {
     /// The chain names a key history this computer's does not lead to.
     ForkFound,
     /// "Only this device" is on, so the chain is not read. The last answer
-    /// stays as it was.
+    /// stays as it was, and a fork found before stays shown.
     CheckingPaused,
 }
 
@@ -116,10 +116,13 @@ impl ChainStatus {
 
     /// As [`ChainStatus::of`], with "Only this device" taken into account.
     /// Before the network is live there is nothing to check, so the line
-    /// still reads "Not on the chain yet".
+    /// still reads "Not on the chain yet". A fork already found stays
+    /// "Fork found" while checking is paused: pausing the checks does not
+    /// make it go away, and it is the one state that needs a banner.
     pub fn with_reach(network: Network, anchor: Option<AnchorStatus>, reach: Reach) -> Self {
         match Self::of(network, anchor) {
             ChainStatus::NotOnChainYet if network == Network::NotLive => ChainStatus::NotOnChainYet,
+            ChainStatus::ForkFound => ChainStatus::ForkFound,
             _ if !reach.chain() => ChainStatus::CheckingPaused,
             status => status,
         }

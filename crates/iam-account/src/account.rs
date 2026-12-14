@@ -5,7 +5,7 @@
 
 use crate::{AccountError, AnchorStatus, ChainStatus, Network, Reach};
 use id_core::log::State;
-use id_core::PrincipalId;
+use id_core::{Digest, PrincipalId};
 use id_eth::Address;
 use std::fmt;
 
@@ -107,7 +107,8 @@ pub struct SignInMethods {
     /// own wallet.
     pub wallet: Option<Address>,
     /// Whether the email login holds a key committed in the account's log.
-    /// Only an email account has one.
+    /// Only an email account has one, until the person manages the account
+    /// themselves ([`Account::leave_managed`]).
     pub managed_key: bool,
 }
 
@@ -308,11 +309,39 @@ impl Account {
         Ok(next)
     }
 
-    /// Turns an email account's strict sign-in on or off.
+    /// Turns an email account's strict sign-in on or off. The email login
+    /// keeps and enforces it, so an account it holds no key for has none.
     pub fn set_strict(&self, on: bool) -> Result<Self, AccountError> {
         self.need(AccountKind::Email)?;
+        if !self.methods.managed_key {
+            return Err(AccountError::NotManaged);
+        }
         let mut next = self.clone();
         next.strict = on;
+        Ok(next)
+    }
+
+    /// "Manage it myself": an email account takes the email login out of
+    /// the account. `log` is the account's verified key log after the
+    /// recovery kit's entry that removed the managed key `key`
+    /// ([`crate::managed::remove_managed_entry`]); the change is refused
+    /// while the log still commits it. The email login then deletes its key
+    /// and the email address, so the account keeps its address, its
+    /// computers and the kit, and has no email, no managed key and no
+    /// strict sign-in. The email code no longer lets a computer in.
+    pub fn leave_managed(&self, log: &State, key: &Digest) -> Result<Self, AccountError> {
+        self.need(AccountKind::Email)?;
+        if !self.methods.managed_key {
+            return Err(AccountError::NotManaged);
+        }
+        self.same_identity(log)?;
+        if log.next.iter().any(|c| c.key == *key) {
+            return Err(AccountError::StillManaged);
+        }
+        let mut next = self.clone();
+        next.methods.managed_key = false;
+        next.methods.email = None;
+        next.strict = false;
         Ok(next)
     }
 
@@ -331,7 +360,9 @@ impl Account {
         }
         Ok(match self.kind {
             AccountKind::Wallet => SignOutGuard::WarnWalletBringsBack,
-            AccountKind::Email if !self.strict => SignOutGuard::WarnEmailBringsBack,
+            AccountKind::Email if self.methods.managed_key && !self.strict => {
+                SignOutGuard::WarnEmailBringsBack
+            }
             _ => SignOutGuard::SaveKitFirst,
         })
     }
