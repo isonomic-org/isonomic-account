@@ -24,13 +24,24 @@ pub struct Signed {
 
 impl Signed {
     /// Signs `payload` under `domain`.
+    ///
+    /// Refuses with [`Error::TooLarge`] when the envelope would be larger
+    /// than [`crate::MAX_ENCODED_BYTES`], so that whatever is sealed can
+    /// also be encoded and decoded again.
     pub fn seal(domain: &str, payload: Vec<u8>, signer: &dyn Signer) -> Result<Self, Error> {
+        // Even an empty key and signature leave no room for such a payload,
+        // so nothing is signed for it.
+        if payload.len() >= crate::MAX_ENCODED_BYTES {
+            return Err(Error::TooLarge);
+        }
         let sig = signer.sign(&frame(domain, &payload))?;
-        Ok(Signed {
+        let sealed = Signed {
             payload,
             signer: signer.public_key(),
             sig,
-        })
+        };
+        sealed.to_bytes()?;
+        Ok(sealed)
     }
 
     /// Checks the signature under `domain`.

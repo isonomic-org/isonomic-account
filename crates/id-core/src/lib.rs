@@ -30,11 +30,12 @@ pub type Timestamp = u64;
 pub enum Error {
     /// The signature does not match the key and message.
     BadSignature,
-    /// The public key has the wrong length or is not on its curve.
+    /// The public key has the wrong length for its scheme.
     BadKey,
     /// The bytes are not a valid encoding of the expected value.
     Malformed(&'static str),
-    /// The encoded value is larger than [`MAX_ENCODED_BYTES`].
+    /// The encoded value is larger than [`MAX_ENCODED_BYTES`], or the
+    /// envelope around a payload would be.
     TooLarge,
     /// The key store refused or failed to sign.
     Signer(String),

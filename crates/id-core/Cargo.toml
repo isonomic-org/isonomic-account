@@ -15,6 +15,7 @@ serde_bytes.workspace = true
 
 [dev-dependencies]
 id-keys.workspace = true
+serde_bytes.workspace = true
 
 [lints]
 workspace = true
