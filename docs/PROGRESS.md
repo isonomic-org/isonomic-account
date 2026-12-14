@@ -1,5 +1,13 @@
 # Progress
 
+## 14 Dec 2026, the docs brought up to date
+
+- `README.md` lists every crate, `id-stream` included, with `vectors/` and
+  `fuzz/`, and gives the test command CI runs.
+- `docs/status.md`: the adoption requests are pinned at `b16468e`, issues
+  42 and 43 are closed, and the open pull requests are named.
+- This log gained the entries of 13 Dec, 9 Dec and 28 Nov that it lacked.
+
 ## 14 Dec 2026, the managed key's entries made exact
 
 - `managed::admit_entry` takes the joining computer's device key and its
@@ -58,6 +66,19 @@
 - `CONTRACTS_REF` pins `isonomic-contracts` at `9fe3a41`.
 - The version 2 format proposal is on the branch `iam2-spec-v2`, waiting
   for the owner.
+
+## 13 Dec 2026, wider tests for the two log limits
+
+- Keys of the wrong length are tried for both schemes at several lengths
+  (empty, short, one byte either side, compressed P-256), in a first entry,
+  in a later entry and through `PublicKey::new`.
+- The longest-log test also asserts that a refused append leaves the log
+  unchanged.
+
+## 9 Dec 2026, CI
+
+- `ci.yml` calls isonomic-sdk's shared Rust workflow at a pinned commit,
+  with `--all-features --locked`, and checks out no other repository.
 
 ## 9 Dec 2026, fuzzing the new formats
 
@@ -140,6 +161,12 @@
   strange kit refused; a kit replaced; a stolen kit shown as a fork.
 - A fifth fuzz target, `phrase`.
 - No frozen format changed.
+
+## 28 Nov 2026, the licence and overflow checks
+
+- The licence is GPL-3.0-or-later (`LICENSE`, `NOTICE`, every manifest and
+  source header).
+- Release builds stop on arithmetic overflow instead of wrapping.
 
 ## 15 Nov 2026, version 1 frozen
 

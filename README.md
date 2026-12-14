@@ -14,23 +14,32 @@ test keeps it that way (`docs/deps-allow.txt`).
 
 | Crate | Holds |
 | --- | --- |
-| `id-core` | Principal IDs, the key log, public keys, digests, the byte encoding, the signed envelope. |
-| `id-keys` | The key-store trait and the in-memory store. Private keys never leave a store. |
+| `id-core` | Principal IDs, the key log and the directory that holds logs, public keys, digests, the byte encoding, the signed envelope, and owners' signed consents to moving an agent. |
+| `id-keys` | The key-store trait, the in-memory store and the Mac key store. Private keys never leave a store. |
 | `id-resource` | Resource IDs, owner, collection, provenance, selectors. |
-| `id-grants` | The grant format, narrowing, revocation, chain verification. |
-| `id-check` | The check function. |
+| `id-grants` | The grant format, narrowing, revocation, chain verification, and signed approvals for "ask first" uses. |
+| `id-check` | The check function, a cache of verified chains, and the check of a signed approval against a request. |
 | `id-eth` | The Ethereum key, its address and the two-way binding. No chain calls. |
 | `id-recovery` | The recovery kit: 24 words, the recovery keys and the Ethereum key they bring back. |
+| `id-stream` | Streams of rows chained by digest, and signed checkpoints over a stream's head. |
 | `iam-account` | The account on a computer: local, email account or wallet account, its two sign-in methods, the computers in it, how a new computer joins, the managed email key, "Only this device", signing out, and the chain status line ("Not on the chain yet" until the network is live). |
 | `id-testkit` | Fake principals, a fake world and a manual clock. |
 | `spikes/root` | The two ways of rooting an identity that were tested before the key log was chosen. Evidence; not shipped. |
+
+Beside the crates:
+
+- `vectors/` holds reference bytes that every later version must reproduce:
+  `v1` for the frozen version 1 formats, `kit` for the recovery kit and
+  `stream` for streams.
+- `fuzz/` holds eight fuzz targets, kept out of the workspace; see
+  `fuzz/README.md`.
 
 ## Working here
 
 ```sh
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace
+cargo test --workspace --all-features --locked
 ```
 
 - One task per branch and pull request. Merge when every check is green.
@@ -48,5 +57,6 @@ cargo test --workspace
   written against: one line of 40 lower-case hexadecimal characters, checked
   by the same test.
 
-Read `docs/spec.md` for the contracts, `docs/status.md` for where things
-stand, and `docs/PROGRESS.md` for the log.
+Read `docs/spec.md` for the contracts, `docs/streams.md` for streams and
+checkpoints, `docs/status.md` for where things stand, and `docs/PROGRESS.md`
+for the log.

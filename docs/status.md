@@ -9,30 +9,31 @@ brief; the rest of the file has the detail.
 
 **Done.** Key-log identities, grants, the check function with a cache of
 verified chains, the Ethereum binding, the Mac key store (tested on the Intel
-Mac), fuzzing, frozen reference bytes, and `--locked` CI. Since then: the
-recovery kit, signed approvals for "ask first", owners' consents to moving an
-agent, and streams with signed checkpoints, none of which changes version 1.
-The log refuses to grow past its longest replayable length and refuses keys
-of the wrong length, both under test. Eight fuzz targets have run ten
-minutes each with no failure. Issues 7, 8, 9, 14, 15 and 17 are closed, and
-no pull request or issue is open in this repository.
+Mac), fuzzing, frozen reference bytes, and `--locked` CI. Since then, with
+no change to version 1: the recovery kit (issue 14), signed approvals for
+"ask first", owners' consents to moving an agent, streams with signed
+checkpoints (issue 15), and the first part of the account crate,
+`iam-account`. The log refuses to grow past its longest replayable length
+and refuses keys of the wrong length (issues 42 and 43), both under test.
+Eight fuzz targets have run ten minutes each with no failure. The prose
+names the product Isonomic IAM, and `CONTRACTS_REF` pins the contracts.
+Every issue is closed: 7, 8, 9, 14, 15, 17, 42 and 43.
 
 **Open.**
 
+- **Pull requests:** #58 matches the earlier-name check on word boundaries;
+  #59 documents every public item of `iam-account` and adds
+  `docs/accounts.md`.
 - **isonomic-sdk**: the request for `permission_denied` and
   `approval_required` wire errors (isonomic-sdk #23, merged) is accepted and
   scheduled after that repository's version 1.
 - **Adoption requests**, open: isonomic-capsule R7 (the engine adopts IDs,
-  grants and `ChainCache`; it has started, at `d39a507`), isonomic-harness
-  (agents as principals), and one other component (running under a grant
-  chain). Updates to the first two, pinned at `b16468e` with signed approvals
-  and owners' consents, are proposed in isonomic-capsule #139 and
-  isonomic-harness #119. Answer their questions; do not change the frozen
-  formats to suit them without `needs-master`.
-- **Issue 14:** the recovery kit is built (`id-recovery`, below). The
-  small items left around it are listed under "Open" at the end of this file.
-- **Issue 15:** signed checkpoints for data are built (`id-stream`, specified
-  in `docs/spec.md`).
+  grants and `ChainCache`), isonomic-harness (agents as principals), and one
+  other component (running under a grant chain). The first two are pinned
+  at `b16468e`, with signed approvals and owners' consents, since
+  isonomic-capsule #139 and isonomic-harness #119 merged on 9 Dec 2026.
+  Answer their questions; do not change the frozen formats to suit them
+  without `needs-master`.
 - **Not decided:** the account factory, so no smart-account address is bound.
 - **Version 2 formats, proposed.** The account-address identifier, the
   genesis record, wallet keys, P-256 recovery keys, the key-change statement,
@@ -41,28 +42,17 @@ no pull request or issue is open in this repository.
   `vectors/v2-draft/`, on the branch `iam2-spec-v2`. It changes no code and
   waits for the owner's approval with `needs-master`. Version 2 code waits
   for that approval.
-- **The account crate** (`iam-account`). Its first part is built: the
-  account model and everything that needs no contract bindings (below).
-  The account's address on the chain, the operations that create it and
-  the key-change statements need the contracts' shared bindings, and this
+- **The account crate, part 2.** Part 1 (the table under "Built") is the
+  account model and everything that needs no contract bindings. The
+  account's address on the chain, the operations that create it and the
+  key-change statements need the contracts' shared bindings, and this
   public repository cannot build against `isonomic-contracts` while that
   repository is private. They wait for that to change.
-- **New computers and the managed key, built.** An email code alone signs a
-  new computer into an email account, and every other computer shows a
-  notice. Strict sign-in, off by default, asks for the recovery kit or an
-  approval from a computer already in the account instead; a wallet
-  account always does. The email login's key is a device-role rotation key
-  of the account, so it can add a computer and nothing more: each entry is
-  checked against all of the account's commitments, an admission also
-  commits the new computer's own rotation key (so it can sign itself out
-  or approve another later), and only a recovery key removes the managed
-  key. "Only this device" pauses chain checks and every call to the email
-  login, and signing out waits for it to be off, since sign-out also tells
-  the email login and the other computers. The log does not yet name which
-  commitment is the managed one (a version 2 item); the computer keeps its
+- **Not built:** the flow that takes an email account out of the managed
+  login, and the export file. The log does not yet name which commitment
+  is the managed one (a version 2 item); the computer keeps its
   fingerprint.
-- **Not built, open:** the flow that takes an email account out of the
-  managed login, and the export file.
+- Smaller items are listed under "Open" at the end of this file.
 
 **Must know.**
 
@@ -84,8 +74,9 @@ no pull request or issue is open in this repository.
   once green. Pull requests and pushes to `main` run on Linux only; macOS
   is added only on manual and scheduled runs, and `ci.yml` has neither
   trigger. The Mac test below is ignored by default and CI runs `cargo test`
-  without `--ignored`, on any system; it is run by hand. Builds use
-  `--locked`, so a manifest change needs its lockfile change, and every new
+  without `--ignored`, on any system; it is run by hand. `ci.yml` calls
+  isonomic-sdk's shared Rust workflow at a pinned commit, with
+  `--all-features --locked`, so a manifest change needs its lockfile change, and every new
   package needs a reviewed line in `docs/deps-allow.txt`. Source and doc
   files stay under 20 KB.
 - **Mac key store.** Its keychain test is ignored by default; run it by hand
@@ -211,7 +202,7 @@ Newest first; the kit decisions of 6 Dec 2026 are lettered.
 | Private keys stay in the key store; macOS store tested on the Intel Mac | Done. On the Intel Mac, P-256 and Ed25519 keys were made in the login keychain, signed, verified and destroyed. A test build may not use the secure chip, so P-256 fell back to the keychain, as designed. Rerun with `cargo test -p id-keys --test macos -- --ignored --nocapture`. |
 | Timings on the Intel Mac; three-link grant chain under 1 ms | Done. 256 µs for a first check and 7.2 µs from the cache on the Intel Mac. |
 | Decoders fuzzed for ten minutes | Done: eight targets, ten minutes each, no failure. See below. |
-| Requests filed with the engine, harness, SDK and one other component | Done: isonomic-capsule R7, and requests to the others, pinned to `d39a507`; updates to `b16468e` proposed on 9 Dec 2026. |
+| Requests filed with the engine, harness, SDK and one other component | Done: isonomic-capsule R7, and requests to the others, first pinned to `d39a507`; the first two moved to `b16468e` on 9 Dec 2026. |
 
 ## Timings
 
