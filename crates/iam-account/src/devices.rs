@@ -3,8 +3,9 @@
 
 //! The computers in an account, read from its key log, and signing out.
 
+use crate::managed::role_of;
 use crate::AccountError;
-use id_core::log::{BindingCheck, Commitment, Entry, Log, Op, State};
+use id_core::log::{BindingCheck, Commitment, Entry, Log, LogError, Op, Role, State};
 use id_core::{from_cbor, PublicKey, Signer, Timestamp};
 use std::collections::BTreeMap;
 
@@ -59,9 +60,17 @@ pub const NEW_COMPUTER_NOTICE: &str = "A new computer signed in to your account"
 /// The computers in `now` that were not in `seen`: the ones to show
 /// [`NEW_COMPUTER_NOTICE`] for, oldest first. `seen` is the list this
 /// computer last showed; `now` is [`devices`] of the log just read.
+///
+/// A computer is the same one only if both its key and the entry that
+/// added it match. A key that was removed and added again by a later entry
+/// is shown as new, even when `seen` still lists it from before.
 pub fn new_computers(seen: &[Device], now: &[Device]) -> Vec<Device> {
     now.iter()
-        .filter(|d| !seen.iter().any(|s| s.key == d.key))
+        .filter(|d| {
+            !seen
+                .iter()
+                .any(|s| s.key == d.key && s.added_in == d.added_in)
+        })
         .cloned()
         .collect()
 }
@@ -73,9 +82,12 @@ pub fn new_computers(seen: &[Device], now: &[Device]) -> Vec<Device> {
 /// ([`crate::Step::SignOut`]), since it also tells the email login and the
 /// account's other computers.
 ///
-/// `next` is the account's commitments after the entry, without this
-/// computer's. The computer then goes back to a local identity of its own.
-/// Nothing changes if the entry is refused.
+/// `next` is the account's commitments after the entry: exactly the current
+/// ones without the signing key's, in any order. Every other computer's,
+/// the email login's and the recovery commitments stay as they were. The
+/// signing key must be committed under the role `device`; a recovery key
+/// does not sign a computer out. The computer then goes back to a local
+/// identity of its own. Nothing changes if the entry is refused.
 pub fn sign_out_entry<'a>(
     log: &'a mut Log,
     own_key: &PublicKey,
@@ -84,8 +96,26 @@ pub fn sign_out_entry<'a>(
     rotation_key: &dyn Signer,
     checks: &[&dyn BindingCheck],
 ) -> Result<&'a State, AccountError> {
-    if !log.state().keys.contains_key(own_key) {
+    let state = log.state();
+    if !state.keys.contains_key(own_key) {
         return Err(AccountError::NotADevice);
+    }
+    let signer = rotation_key.public_key().fingerprint();
+    match role_of(state, &signer) {
+        Some(Role::Device) => {}
+        Some(Role::Recovery) => return Err(AccountError::BadEntry),
+        None => {
+            let n = state.seq + 1;
+            return Err(AccountError::Log(LogError::NotCommitted(n)));
+        }
+    }
+    let mut kept = state.next.clone();
+    kept.retain(|c| c.key != signer);
+    kept.sort();
+    let mut shown = next.clone();
+    shown.sort();
+    if shown != kept {
+        return Err(AccountError::BadEntry);
     }
     let ops = vec![Op::RemoveKey(own_key.clone())];
     log.append(ops, next, at, rotation_key, checks)

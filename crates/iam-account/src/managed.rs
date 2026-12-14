@@ -19,8 +19,8 @@
 //! else.
 
 use crate::AccountError;
-use id_core::log::{BindingCheck, Commitment, Log, Op, Role, State};
-use id_core::{Digest, PublicKey, Signer, Timestamp};
+use id_core::log::{BindingCheck, Commitment, Entry, Log, Op, Role, State};
+use id_core::{from_cbor, Digest, PublicKey, Signer, Timestamp};
 
 /// The managed key's commitment, by the fingerprint of its rotation key.
 pub fn managed(key: Digest) -> Commitment {
@@ -30,14 +30,17 @@ pub fn managed(key: Digest) -> Commitment {
     }
 }
 
-fn role_of(state: &State, key: &Digest) -> Option<Role> {
-    let mut roles = state.next.iter().filter(|c| c.key == *key).map(|c| c.role);
+pub(crate) fn role_of(state: &State, key: &Digest) -> Option<Role> {
+    role_in(&state.next, key)
+}
+
+/// The role under which `key` may sign after `next`, as the log decides
+/// it: a key committed under both roles acts as a recovery key.
+pub(crate) fn role_in(next: &[Commitment], key: &Digest) -> Option<Role> {
+    let mut roles = next.iter().filter(|c| c.key == *key).map(|c| c.role);
     let first = roles.next()?;
-    Some(if roles.any(|r| r == Role::Recovery) {
-        Role::Recovery
-    } else {
-        first
-    })
+    let recovery = first == Role::Recovery || roles.any(|r| r == Role::Recovery);
+    Some(if recovery { Role::Recovery } else { first })
 }
 
 /// True when `next` commits `key` once, as a managed key, and not under
@@ -155,12 +158,26 @@ pub fn admission_next(state: &State, keys: Handover, rotation: Digest) -> Vec<Co
     next
 }
 
+/// True when one of the first `end` entries of `log` added `key`, whether
+/// or not it was removed since.
+pub(crate) fn ever_added_before(log: &Log, key: &PublicKey, end: usize) -> bool {
+    log.entries().iter().take(end).any(|signed| {
+        from_cbor::<Entry>(signed.payload()).is_ok_and(|e| {
+            e.ops
+                .iter()
+                .any(|op| matches!(op, Op::AddKey { key: k, .. } if k == key))
+        })
+    })
+}
+
 /// The email login lets a new computer in: one entry, signed by the current
 /// managed key, that adds the computer's device key, commits its first
 /// rotation key and commits the next managed key `keys.then`. It does
 /// nothing else: `next` must hold exactly [`admission_next`]'s commitments,
 /// in any order, so every other computer's commitment and the recovery
-/// commitments stay as they were. `managed_key` must be `keys.now`.
+/// commitments stay as they were. `managed_key` must be `keys.now`. A
+/// device key the log has held before, even one removed since, is refused:
+/// a computer taken out of the account does not come back this way.
 ///
 /// Whether the email code alone is enough is [`crate::Account::admit`]'s
 /// answer, checked before this is called.
@@ -179,6 +196,7 @@ pub fn admit_entry<'a>(
         return Err(AccountError::NotManaged);
     }
     if state.keys.contains_key(&joining.key)
+        || ever_added_before(log, &joining.key, usize::MAX)
         || then == joining.rotation
         || committed(state, &then)
         || committed(state, &joining.rotation)
@@ -198,7 +216,8 @@ pub fn admit_entry<'a>(
 /// the email login cannot stop it.
 ///
 /// Every other device commitment must stay; the kit may replace its own
-/// recovery commitments in the same entry. If a computer's rotation
+/// recovery commitments in the same entry, and must leave at least one, so
+/// the kit, or the one replacing it, can still sign the entry after. If a computer's rotation
 /// fingerprint is passed by mistake, that one commitment is all that goes:
 /// the computer stays in the account and the managed key stays committed.
 pub fn remove_managed_entry<'a>(
@@ -219,7 +238,10 @@ pub fn remove_managed_entry<'a>(
     }
     let mut kept = of_role(&state.next, Role::Device);
     kept.retain(|c| c.key != key);
-    if of_role(&next, Role::Device) != kept || next.iter().any(|c| c.key == key) {
+    if of_role(&next, Role::Device) != kept
+        || next.iter().any(|c| c.key == key)
+        || of_role(&next, Role::Recovery).is_empty()
+    {
         return Err(AccountError::BadEntry);
     }
     log.append(Vec::new(), next, at, recovery_key, checks)

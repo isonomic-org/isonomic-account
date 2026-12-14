@@ -24,6 +24,11 @@
 //! ([`KeyHolder`], [`managed`]). "Only this device" pauses the chain checks
 //! and every call to the email login ([`Reach`]).
 //!
+//! The log lets the email login's key, or a computer's, sign entries
+//! larger than any step here writes. A computer reading entries written
+//! elsewhere checks them against those steps and shows the person what
+//! goes further ([`review`]), so the recovery kit can undo it.
+//!
 //! It opens no connection: the engine reads the chain and talks to the
 //! email login, and hands the answers in.
 //!
@@ -36,12 +41,14 @@ mod devices;
 mod join;
 pub mod managed;
 mod reach;
+mod review;
 mod status;
 
 pub use account::{Account, AccountKind, Email, Method, SignInMethods, SignOutGuard};
 pub use devices::{devices, new_computers, sign_out_entry, Device, NEW_COMPUTER_NOTICE};
 pub use join::{Admission, JoinRule, JoinWay, KeyHolder};
 pub use reach::{Gate, Reach, Step};
+pub use review::{review, Concern, CLOCK_SLACK, ROOM_WARNING};
 pub use status::{anchor_status, confirmed_len, Anchor, AnchorStatus, ChainStatus, Network};
 
 use std::fmt;

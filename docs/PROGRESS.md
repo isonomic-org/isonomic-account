@@ -1,5 +1,21 @@
 # Progress
 
+## 14 Dec 2026, a security review of the account crate
+
+- `sign_out_entry` takes out only the signing key's commitment: every other
+  computer's, the email login's and the recovery commitments must stay, and
+  a recovery key does not sign a computer out.
+- `remove_managed_entry` must leave at least one recovery commitment.
+- `admit_entry` refuses a device key the log held before, and
+  `new_computers` shows a key added again as a new computer even when the
+  last list still had it.
+- `review` checks entries a computer fetched against the account's own
+  steps and reports what goes further: commitments of others dropped, more
+  than one key added or removed, this computer removed, a removed key back,
+  the kit used, a date far ahead, and a log close to its longest length.
+- No frozen format or key-log rule changed. The two items that would need
+  one are under "Open" in `status.md`.
+
 ## 14 Dec 2026, the managed key's entries made exact
 
 - `managed::admit_entry` takes the joining computer's device key and its

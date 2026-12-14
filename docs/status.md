@@ -296,6 +296,13 @@ histories in `crates/id-core/tests/transfer_model.rs` on every CI run.
   as before. A host that needs the owners' agreement calls
   `transfer::verify_ownership` and keeps its answer.
 - No account factory is pinned, so no smart-account address is bound.
+- The log's longest length applies to every rotation key alike, so the
+  last entries are not kept for recovery keys. Keeping some for them is a
+  key-log rule change and needs `needs-master`. Until then
+  `iam_account::review` reports a log close to its longest length.
+- Any device-role key, the email login's included, may sign entries wider
+  than the account's own steps; the log allows it and only the kit undoes
+  it. `iam_account::review` shows such entries to the person.
 - `MacKeyStore` makes P-256 keys in the secure chip only for a program
   signed with a keychain entitlement. A test binary is not, so it falls back
   to the login keychain. The engine gets the chip once its signed app carries
