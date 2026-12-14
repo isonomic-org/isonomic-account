@@ -61,6 +61,14 @@ no pull request or issue is open in this repository.
   the email login and the other computers. The log does not yet name which
   commitment is the managed one (a version 2 item); the computer keeps its
   fingerprint.
+- **The email login, the computer's side, built** (`iam-email-login`).
+  Signed requests and their answers, the six-digit code (10 minutes, 5
+  tries, tied to the computer that asked), first sign-in, signing in on
+  another computer with the signed entry checked here, the new-computer
+  notice, strict sign-in with an approval, and a mock service with the
+  same limits. No connection is opened: the engine carries the bytes.
+  Not built: changing or removing the email, closing the account, the
+  key-change statement, and a key log sent in parts.
 - **Not built, open:** the flow that takes an email account out of the
   managed login, and the export file.
 
@@ -132,6 +140,7 @@ under both roles and replaces the recovery commitment.
 | `id-recovery` | The recovery kit: a 24-word phrase, recovery keys derived from it, the key a log is waiting for found without stored state, the Ethereum key restored. Pinned by `vectors/kit/vectors.txt`. |
 | `id-stream` | Rows chained by digest, signed checkpoints over a stream's head, verified from row 0 or from a trusted earlier point. Pinned by `vectors/stream/vectors.txt`; described in `docs/streams.md`. |
 | `iam-account` | The account on a computer, part 1. A person is local, or has an email account or a wallet account; there are exactly two ways in, email and a wallet, and no passkey creates an account. Email sign-in keeps the local identity; a wallet is taken from the binding its log proves; strict sign-in, linking and unlinking, and the sign-out guard. What a new computer needs (the email code alone, or the kit or an approval with strict sign-in and for wallet accounts) and the notice the others show. The managed key's entries, each checked against all of the account's commitments: committed at email sign-in, an admission signed by it that also commits the new computer's rotation key, its removal by a recovery key only. "Only this device" gates, and "Checking paused". The computers in an account from its log, and signing out by one entry, offline. The anchor read from the chain compared with the held log (anchored, pending, behind, fork, not anchored), and the status line: "Not on the chain yet" until the network is live. |
+| `iam-email-login` | The computer's side of the email login, and a mock service for tests (above). |
 | `id-testkit` | Principals, world, clock |
 | `spikes/root` | The evidence behind the root decision. Kept, not shipped. |
 

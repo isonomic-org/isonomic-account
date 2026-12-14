@@ -2,6 +2,7 @@
 # reviewed decision: nothing that opens a socket or talks to a chain.
 # Enforced by crates/id-core/tests/core.rs.
 iam-account
+iam-email-login
 id-eth
 base16ct
 base64ct

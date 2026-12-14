@@ -1,0 +1,20 @@
+[package]
+name = "iam-email-login"
+description = "The computer's side of the managed email login: its requests and answers, the one-time code, new computers, and a mock service for tests."
+version.workspace = true
+edition.workspace = true
+license = "GPL-3.0-or-later"
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+iam-account.workspace = true
+id-core.workspace = true
+id-eth.workspace = true
+id-keys.workspace = true
+ring.workspace = true
+serde.workspace = true
+serde_bytes.workspace = true
+
+[lints]
+workspace = true

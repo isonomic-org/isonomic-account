@@ -1,5 +1,31 @@
 # Progress
 
+## 14 Dec 2026, the email login, the computer's side
+
+- `iam-email-login`, a new crate. It opens no connection: a `Service`
+  carries bytes, and the only one here is the mock.
+- Requests are signed by the computer's device key under the domain
+  `email-login`; answers carry signed logs and entries the computer
+  verifies itself. `Call`, `Answer` and `Refusal` are the whole interface.
+- `Client::begin` and `Client::verify`: a six-digit code, good for 10
+  minutes, 5 tries, another after 30 seconds, tied to the device key that
+  asked.
+- First sign-in keeps the identity: `new_account` returns the first
+  managed key's fingerprint, the computer commits it, `register` sends
+  the log.
+- `Client::join`: the entry the email login signed is accepted only if it
+  adds this computer's device key, commits its rotation key, hands the
+  managed key on and changes nothing else.
+- `Client::fetch` and `notices`: the computers to show "A new computer
+  signed in to your account" for, from the verified log.
+- Strict sign-in: `set_strict`, and `approve` on a computer already in
+  the account.
+- `mock::MockService`: the same answers and limits in memory, with an
+  outbox for codes and notices and a clock set by hand.
+- "Only this device" stops every call before anything is signed.
+- Not built: changing or removing the email, closing the account, the
+  key-change statement, a key log sent in parts.
+
 ## 14 Dec 2026, the managed key's entries made exact
 
 - `managed::admit_entry` takes the joining computer's device key and its

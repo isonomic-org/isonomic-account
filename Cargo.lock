@@ -265,6 +265,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "iam-email-login"
+version = "0.0.0"
+dependencies = [
+ "iam-account",
+ "id-core",
+ "id-eth",
+ "id-keys",
+ "ring",
+ "serde",
+ "serde_bytes",
+]
+
+[[package]]
 name = "id-check"
 version = "0.0.0"
 dependencies = [
