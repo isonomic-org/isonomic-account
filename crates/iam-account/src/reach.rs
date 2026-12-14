@@ -21,7 +21,11 @@ pub enum Step {
     ChainCheck,
     /// Signing in with email or connecting a wallet.
     SignIn,
-    /// Signing this computer out of the account.
+    /// Signing this computer out of the account. The entry is written on
+    /// this computer and needs no network ([`crate::sign_out_entry`]), yet
+    /// the step waits while "Only this device" is on: signing out also tells
+    /// the email login and the account's other computers, and nothing is
+    /// sent until the person turns the switch off.
     SignOut,
     /// Linking or unlinking a wallet.
     LinkWallet,
@@ -57,7 +61,7 @@ impl Reach {
     }
 
     /// What to do with `step`. Background chain checks pause; every step a
-    /// person asks for waits until the switch is off.
+    /// person asks for waits until the switch is off, signing out included.
     pub fn gate(self, step: Step) -> Gate {
         match (self.only_this_device, step) {
             (false, _) => Gate::Go,

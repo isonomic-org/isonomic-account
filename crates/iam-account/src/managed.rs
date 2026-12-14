@@ -10,6 +10,13 @@
 //! entry it signs commits the next one. This version of the log does not
 //! name which commitment is the managed one; the computer keeps its
 //! fingerprint, as the email login reports it.
+//!
+//! Because of that, each entry here is checked against the whole of the
+//! account's current commitments: it may change the one or two of them
+//! its step is for and must leave every other one as it was. A computer's
+//! fingerprint passed by mistake as the managed key's is refused where the
+//! log can tell, and elsewhere changes that one commitment and nothing
+//! else.
 
 use crate::AccountError;
 use id_core::log::{BindingCheck, Commitment, Log, Op, Role, State};
@@ -40,6 +47,23 @@ fn commits_once(next: &[Commitment], key: Digest) -> bool {
     found.next() == Some(&managed(key)) && found.next().is_none()
 }
 
+/// The commitments in `next` under `role`, sorted.
+fn of_role(next: &[Commitment], role: Role) -> Vec<Commitment> {
+    let mut out: Vec<Commitment> = next.iter().filter(|c| c.role == role).copied().collect();
+    out.sort();
+    out
+}
+
+fn sorted(next: &[Commitment]) -> Vec<Commitment> {
+    let mut out = next.to_vec();
+    out.sort();
+    out
+}
+
+fn committed(state: &State, key: &Digest) -> bool {
+    state.next.iter().any(|c| c.key == *key)
+}
+
 /// True when the log's current commitments include `key` as a managed key.
 /// The log cannot tell a managed key from a computer's rotation key, so
 /// `key` is the fingerprint the email login reported.
@@ -51,8 +75,10 @@ pub fn has_managed(state: &State, key: &Digest) -> bool {
 /// rotation key, that commits the email login's first managed key. It adds
 /// and removes no key, so the identity and its address stay as they were.
 ///
-/// `next` is every commitment after the entry; it must commit `key` under
-/// the role `device` and nowhere else.
+/// `next` is every commitment after the entry: the current ones without the
+/// signing key, plus this computer's next rotation key and `key`, both under
+/// the role `device`. Nothing else may change. A `key` the log already
+/// commits, a computer's rotation key among them, is refused.
 pub fn commit_managed_entry<'a>(
     log: &'a mut Log,
     key: Digest,
@@ -61,8 +87,34 @@ pub fn commit_managed_entry<'a>(
     rotation_key: &dyn Signer,
     checks: &[&dyn BindingCheck],
 ) -> Result<&'a State, AccountError> {
-    if has_managed(log.state(), &key) || !commits_once(&next, key) {
+    let state = log.state();
+    let signer = rotation_key.public_key().fingerprint();
+    if committed(state, &key) || !commits_once(&next, key) {
         return Err(AccountError::BadEntry);
+    }
+    if role_of(state, &signer) != Some(Role::Device) {
+        return Err(AccountError::NotADevice);
+    }
+    // What is left once the signer's own commitment and the managed key are
+    // taken out must be the current commitments plus one new device key.
+    let kept: Vec<Commitment> = state
+        .next
+        .iter()
+        .filter(|c| c.key != signer)
+        .copied()
+        .collect();
+    let mut added: Vec<Commitment> = next.iter().filter(|c| c.key != key).copied().collect();
+    for c in &kept {
+        match added.iter().position(|a| a == c) {
+            Some(i) => {
+                added.remove(i);
+            }
+            None => return Err(AccountError::BadEntry),
+        }
+    }
+    match added.as_slice() {
+        [own] if own.role == Role::Device && !committed(state, &own.key) => {}
+        _ => return Err(AccountError::BadEntry),
     }
     log.append(Vec::new(), next, at, rotation_key, checks)
         .map_err(AccountError::Log)
@@ -76,16 +128,45 @@ pub struct Handover {
     pub then: Digest,
 }
 
+/// A computer the email login lets in: its device key and the fingerprint
+/// of its first rotation key, which lets it sign itself out or approve
+/// another computer later.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Joining {
+    pub key: PublicKey,
+    pub rotation: Digest,
+}
+
+/// The commitments after an admission: the current ones, with the managed
+/// key `keys.now` swapped for `keys.then` and the joining computer's first
+/// rotation key added. Every other commitment stays as it was.
+pub fn admission_next(state: &State, keys: Handover, rotation: Digest) -> Vec<Commitment> {
+    let mut next: Vec<Commitment> = state
+        .next
+        .iter()
+        .filter(|c| c.key != keys.now)
+        .copied()
+        .collect();
+    next.push(managed(keys.then));
+    next.push(Commitment {
+        key: rotation,
+        role: Role::Device,
+    });
+    next
+}
+
 /// The email login lets a new computer in: one entry, signed by the current
-/// managed key, that adds the computer's device key and commits the next
-/// managed key `keys.then`. It does nothing else, and the recovery
+/// managed key, that adds the computer's device key, commits its first
+/// rotation key and commits the next managed key `keys.then`. It does
+/// nothing else: `next` must hold exactly [`admission_next`]'s commitments,
+/// in any order, so every other computer's commitment and the recovery
 /// commitments stay as they were. `managed_key` must be `keys.now`.
 ///
 /// Whether the email code alone is enough is [`crate::Account::admit`]'s
 /// answer, checked before this is called.
 pub fn admit_entry<'a>(
     log: &'a mut Log,
-    device: PublicKey,
+    joining: Joining,
     keys: Handover,
     next: Vec<Commitment>,
     at: Timestamp,
@@ -93,28 +174,21 @@ pub fn admit_entry<'a>(
     checks: &[&dyn BindingCheck],
 ) -> Result<&'a State, AccountError> {
     let Handover { now, then } = keys;
-    if managed_key.public_key().fingerprint() != now || !has_managed(log.state(), &now) {
+    let state = log.state();
+    if managed_key.public_key().fingerprint() != now || !has_managed(state, &now) {
         return Err(AccountError::NotManaged);
     }
-    if log.state().keys.contains_key(&device) {
+    if state.keys.contains_key(&joining.key)
+        || then == joining.rotation
+        || committed(state, &then)
+        || committed(state, &joining.rotation)
+    {
         return Err(AccountError::BadEntry);
     }
-    if !commits_once(&next, then) || next.iter().any(|c| c.key == now) {
+    if sorted(&next) != sorted(&admission_next(state, keys, joining.rotation)) {
         return Err(AccountError::BadEntry);
     }
-    let recovery = |n: &[Commitment]| {
-        let mut r: Vec<Digest> = n
-            .iter()
-            .filter(|c| c.role == Role::Recovery)
-            .map(|c| c.key)
-            .collect();
-        r.sort();
-        r
-    };
-    if recovery(&next) != recovery(&log.state().next) {
-        return Err(AccountError::BadEntry);
-    }
-    log.append(vec![Op::add(device)], next, at, managed_key, checks)
+    log.append(vec![Op::add(joining.key)], next, at, managed_key, checks)
         .map_err(AccountError::Log)
 }
 
@@ -122,6 +196,11 @@ pub fn admit_entry<'a>(
 /// entry, signed by a recovery key, whose commitments leave out the managed
 /// key. Only the kit can; a computer's rotation key is refused here, and
 /// the email login cannot stop it.
+///
+/// Every other device commitment must stay; the kit may replace its own
+/// recovery commitments in the same entry. If a computer's rotation
+/// fingerprint is passed by mistake, that one commitment is all that goes:
+/// the computer stays in the account and the managed key stays committed.
 pub fn remove_managed_entry<'a>(
     log: &'a mut Log,
     key: Digest,
@@ -130,14 +209,17 @@ pub fn remove_managed_entry<'a>(
     recovery_key: &dyn Signer,
     checks: &[&dyn BindingCheck],
 ) -> Result<&'a State, AccountError> {
-    if !has_managed(log.state(), &key) {
+    let state = log.state();
+    if !has_managed(state, &key) {
         return Err(AccountError::NotManaged);
     }
     let signer = recovery_key.public_key().fingerprint();
-    if role_of(log.state(), &signer) != Some(Role::Recovery) {
+    if role_of(state, &signer) != Some(Role::Recovery) {
         return Err(AccountError::NotRecovery);
     }
-    if next.iter().any(|c| c.key == key) {
+    let mut kept = of_role(&state.next, Role::Device);
+    kept.retain(|c| c.key != key);
+    if of_role(&next, Role::Device) != kept || next.iter().any(|c| c.key == key) {
         return Err(AccountError::BadEntry);
     }
     log.append(Vec::new(), next, at, recovery_key, checks)

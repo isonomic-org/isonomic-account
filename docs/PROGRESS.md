@@ -1,5 +1,19 @@
 # Progress
 
+## 14 Dec 2026, the managed key's entries made exact
+
+- `managed::admit_entry` takes the joining computer's device key and its
+  first rotation key (`Joining`). Its commitments must be exactly
+  `admission_next`: the current ones with the managed key handed on and the
+  new computer's rotation key added, so no other computer's commitment can
+  be dropped or added. The new computer can then sign itself out.
+- `commit_managed_entry` and `remove_managed_entry` likewise change only
+  the commitments their step is for. A computer's key passed as the managed
+  key is refused at sign-in, and at removal takes out that one commitment
+  only.
+- Signing out waits while "Only this device" is on; the entry itself still
+  needs no network. Both are documented and tested.
+
 ## 14 Dec 2026, the account crate, new computers and the managed key
 
 - `Account::admit` says whether the email code, the recovery kit or an

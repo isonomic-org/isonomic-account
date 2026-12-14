@@ -68,7 +68,10 @@ pub fn new_computers(seen: &[Device], now: &[Device]) -> Vec<Device> {
 
 /// Signs this computer out of the account: one entry that removes its own
 /// device key, signed by its committed rotation key. It needs no network;
-/// the change reaches the chain when the computer is next online.
+/// the change reaches the chain when the computer is next online. The
+/// person's sign-out still waits while "Only this device" is on
+/// ([`crate::Step::SignOut`]), since it also tells the email login and the
+/// account's other computers.
 ///
 /// `next` is the account's commitments after the entry, without this
 /// computer's. The computer then goes back to a local identity of its own.
