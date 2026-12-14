@@ -61,6 +61,12 @@ no pull request or issue is open in this repository.
   the email login and the other computers. The log does not yet name which
   commitment is the managed one (a version 2 item); the computer keeps its
   fingerprint.
+- **Approval from another computer, built** (`Offer`, `JoinRequest`,
+  `approval_entry`): a code shown for ten minutes with five tries, a
+  request signed by the new computer's device key (domain `join-request`,
+  not frozen), and one entry by the approving computer. Its decoder is in
+  the `signed_formats` fuzz target, which has not had its ten minutes
+  since. Detail in `docs/PROGRESS.md`.
 - **Not built, open:** the flow that takes an email account out of the
   managed login, and the export file.
 
@@ -131,7 +137,7 @@ under both roles and replaces the recovery commitment.
 | `id-eth` | Key derivation, address, two-way binding, account address arithmetic |
 | `id-recovery` | The recovery kit: a 24-word phrase, recovery keys derived from it, the key a log is waiting for found without stored state, the Ethereum key restored. Pinned by `vectors/kit/vectors.txt`. |
 | `id-stream` | Rows chained by digest, signed checkpoints over a stream's head, verified from row 0 or from a trusted earlier point. Pinned by `vectors/stream/vectors.txt`; described in `docs/streams.md`. |
-| `iam-account` | The account on a computer, part 1. A person is local, or has an email account or a wallet account; there are exactly two ways in, email and a wallet, and no passkey creates an account. Email sign-in keeps the local identity; a wallet is taken from the binding its log proves; strict sign-in, linking and unlinking, and the sign-out guard. What a new computer needs (the email code alone, or the kit or an approval with strict sign-in and for wallet accounts) and the notice the others show. The managed key's entries, each checked against all of the account's commitments: committed at email sign-in, an admission signed by it that also commits the new computer's rotation key, its removal by a recovery key only. "Only this device" gates, and "Checking paused". The computers in an account from its log, and signing out by one entry, offline. The anchor read from the chain compared with the held log (anchored, pending, behind, fork, not anchored), and the status line: "Not on the chain yet" until the network is live. |
+| `iam-account` | The account on a computer, part 1. A person is local, or has an email account or a wallet account; there are exactly two ways in, email and a wallet, and no passkey creates an account. Email sign-in keeps the local identity; a wallet is taken from the binding its log proves; strict sign-in, linking and unlinking, and the sign-out guard. What a new computer needs (the email code alone, or the kit or an approval with strict sign-in and for wallet accounts) and the notice the others show. Approval by a computer already in the account: code, signed request, expiry, refusal, and the one entry that lets the computer in. The managed key's entries, each checked against all of the account's commitments: committed at email sign-in, an admission signed by it that also commits the new computer's rotation key, its removal by a recovery key only. "Only this device" gates, and "Checking paused". The computers in an account from its log, and signing out by one entry, offline. The anchor read from the chain compared with the held log (anchored, pending, behind, fork, not anchored), and the status line: "Not on the chain yet" until the network is live. |
 | `id-testkit` | Principals, world, clock |
 | `spikes/root` | The evidence behind the root decision. Kept, not shipped. |
 

@@ -19,7 +19,9 @@
 //! and every other computer of the account is told ([`Account::admit`],
 //! [`new_computers`]). With strict sign-in on, and always for a wallet
 //! account, it needs the recovery kit or an approval from a computer
-//! already in the account. The email login's key is one of the account's
+//! already in the account: that computer shows a code, the new one sends a
+//! signed request with it, and the person approves or refuses ([`Offer`],
+//! [`JoinRequest`], [`approval_entry`]). The email login's key is one of the account's
 //! device keys, held in a secure enclave, so the recovery kit outranks it
 //! ([`KeyHolder`], [`managed`]). "Only this device" pauses the chain checks
 //! and every call to the email login ([`Reach`]).
@@ -32,16 +34,23 @@
 //! contracts' own bindings.
 
 mod account;
+mod approve;
 mod devices;
 mod join;
 pub mod managed;
 mod reach;
+mod request;
 mod status;
 
 pub use account::{Account, AccountKind, Email, Method, SignInMethods, SignOutGuard};
+pub use approve::{approval_entry, approval_next, JoinRefused, Offer, Pending, CODE_TRIES};
 pub use devices::{devices, new_computers, sign_out_entry, Device, NEW_COMPUTER_NOTICE};
 pub use join::{Admission, JoinRule, JoinWay, KeyHolder};
 pub use reach::{Gate, Reach, Step};
+pub use request::{
+    JoinCode, JoinRequest, SignedJoinRequest, CODE_DIGITS, CODE_SECONDS, JOIN_REQUEST_DOMAIN,
+    JOIN_REQUEST_VERSION,
+};
 pub use status::{anchor_status, confirmed_len, Anchor, AnchorStatus, ChainStatus, Network};
 
 use std::fmt;
@@ -78,6 +87,10 @@ pub enum AccountError {
     NotRecovery,
     /// The entry does not do what the step says, and only that.
     BadEntry,
+    /// The text is not a six-digit code.
+    BadCode,
+    /// A new computer was not let in by another computer's approval.
+    Join(JoinRefused),
     /// "Only this device" is on; it is to be turned off first.
     OnlyThisDevice,
     /// The key log refused the entry.
@@ -108,6 +121,8 @@ impl fmt::Display for AccountError {
             AccountError::NotManaged => write!(f, "not the email login's key"),
             AccountError::NotRecovery => write!(f, "needs a recovery key"),
             AccountError::BadEntry => write!(f, "the entry does more or less than the step"),
+            AccountError::BadCode => write!(f, "not a six-digit code"),
+            AccountError::Join(why) => f.write_str(why.words()),
             AccountError::OnlyThisDevice => write!(f, "turn off Only this device first"),
             AccountError::Log(e) => write!(f, "key log: {e}"),
         }

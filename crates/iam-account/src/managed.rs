@@ -30,7 +30,7 @@ pub fn managed(key: Digest) -> Commitment {
     }
 }
 
-fn role_of(state: &State, key: &Digest) -> Option<Role> {
+pub(crate) fn role_of(state: &State, key: &Digest) -> Option<Role> {
     let mut roles = state.next.iter().filter(|c| c.key == *key).map(|c| c.role);
     let first = roles.next()?;
     Some(if roles.any(|r| r == Role::Recovery) {
@@ -60,7 +60,7 @@ fn sorted(next: &[Commitment]) -> Vec<Commitment> {
     out
 }
 
-fn committed(state: &State, key: &Digest) -> bool {
+pub(crate) fn committed(state: &State, key: &Digest) -> bool {
     state.next.iter().any(|c| c.key == *key)
 }
 

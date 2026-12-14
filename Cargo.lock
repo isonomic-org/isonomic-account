@@ -262,6 +262,7 @@ dependencies = [
  "id-core",
  "id-eth",
  "id-keys",
+ "serde",
 ]
 
 [[package]]

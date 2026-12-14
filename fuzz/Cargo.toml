@@ -14,6 +14,7 @@ members = ["."]
 
 [dependencies]
 libfuzzer-sys = "0.4"
+iam-account = { path = "../crates/iam-account" }
 id-check = { path = "../crates/id-check" }
 id-core = { path = "../crates/id-core" }
 id-eth = { path = "../crates/id-eth" }

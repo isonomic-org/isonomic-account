@@ -42,7 +42,8 @@ Everything signed or hashed is framed first:
 ```
 
 The domain names the purpose (`log`, `grant`, `key`, and the later
-`approval`, `transfer`, `row-data`, `row` and `checkpoint`), so a signature
+`approval`, `transfer`, `row-data`, `row`, `checkpoint` and `join-request`),
+so a signature
 or digest made for one purpose is never valid for another.
 
 ## Encoding
