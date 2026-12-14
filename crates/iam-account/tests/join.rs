@@ -459,6 +459,7 @@ fn only_this_device_pauses_chain_checks_and_the_email_login() {
         Step::LinkWallet,
         Step::ChangeEmail,
         Step::SetStrict,
+        Step::Approve,
         Step::Close,
     ] {
         assert_eq!(on.gate(step), Gate::TurnOffFirst);
