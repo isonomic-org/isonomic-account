@@ -1,5 +1,19 @@
 # Progress
 
+## 14 Dec 2026, account export and import
+
+- `AccountState::export` writes what a computer keeps about its account to
+  one versioned file: the key log, the kind of account, the email address,
+  the linked wallet, strict sign-in, "Only this device" and the managed
+  key's fingerprint. No private key and no recovery words; the format has
+  no field for one.
+- `AccountState::import` verifies the log from its first entry and replays
+  the settings through the account's own steps, so a file can only bring
+  back a state those steps reach for that log. Another version is refused
+  by name; version 1 refuses unknown fields.
+- The format is in `docs/account-export.md`; one export of each kind is
+  pinned in `vectors/account/vectors.txt`. No frozen format changes.
+
 ## 14 Dec 2026, the managed key's entries made exact
 
 - `managed::admit_entry` takes the joining computer's device key and its

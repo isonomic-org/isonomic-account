@@ -259,9 +259,12 @@ dependencies = [
 name = "iam-account"
 version = "0.0.0"
 dependencies = [
+ "ciborium",
  "id-core",
  "id-eth",
  "id-keys",
+ "serde",
+ "serde_bytes",
 ]
 
 [[package]]

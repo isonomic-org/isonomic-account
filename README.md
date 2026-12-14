@@ -21,7 +21,7 @@ test keeps it that way (`docs/deps-allow.txt`).
 | `id-check` | The check function. |
 | `id-eth` | The Ethereum key, its address and the two-way binding. No chain calls. |
 | `id-recovery` | The recovery kit: 24 words, the recovery keys and the Ethereum key they bring back. |
-| `iam-account` | The account on a computer: local, email account or wallet account, its two sign-in methods, the computers in it, how a new computer joins, the managed email key, "Only this device", signing out, and the chain status line ("Not on the chain yet" until the network is live). |
+| `iam-account` | The account on a computer: local, email account or wallet account, its two sign-in methods, the computers in it, how a new computer joins, the managed email key, "Only this device", signing out, the chain status line ("Not on the chain yet" until the network is live), and export and import of the account's state, never a secret (`docs/account-export.md`). |
 | `id-testkit` | Fake principals, a fake world and a manual clock. |
 | `spikes/root` | The two ways of rooting an identity that were tested before the key log was chosen. Evidence; not shipped. |
 
