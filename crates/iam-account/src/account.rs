@@ -52,23 +52,26 @@ impl Email {
     pub const MAX_LEN: usize = 254;
 
     /// Reads an address: one `@`, a name before it, a domain with a dot
-    /// after it, no spaces or control characters.
+    /// after it, no spaces or control characters. The limit holds for what
+    /// was typed and for the address as kept.
     pub fn parse(text: &str) -> Result<Self, AccountError> {
         let text = text.trim();
         if text.len() > Self::MAX_LEN || text.chars().any(|c| c.is_whitespace() || c.is_control()) {
             return Err(AccountError::BadEmail);
         }
         let (name, domain) = text.split_once('@').ok_or(AccountError::BadEmail)?;
+        let domain = domain.to_lowercase();
         let labels_ok = domain
             .split('.')
             .all(|l| !l.is_empty() && !l.starts_with('-') && !l.ends_with('-'));
         if name.is_empty() || name.len() > 64 || !domain.contains('.') || !labels_ok {
             return Err(AccountError::BadEmail);
         }
-        if domain.contains('@') {
+        // Some letters are longer in lower case than as typed.
+        if domain.contains('@') || name.len() + 1 + domain.len() > Self::MAX_LEN {
             return Err(AccountError::BadEmail);
         }
-        Ok(Email(format!("{name}@{}", domain.to_lowercase())))
+        Ok(Email(format!("{name}@{domain}")))
     }
 
     /// The address as text.

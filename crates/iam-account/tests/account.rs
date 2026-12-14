@@ -312,3 +312,19 @@ fn email_addresses_are_checked_as_typed() {
     let longest = format!("a@{}.com", "b".repeat(Email::MAX_LEN));
     assert_eq!(Email::parse(&longest), Err(AccountError::BadEmail));
 }
+
+#[test]
+fn an_address_keeps_to_the_limit_once_in_lower_case() {
+    // This capital letter is two bytes as typed and three in lower case, so
+    // the address fits the limit as typed and not as kept.
+    let typed = format!("ana@{}.org", "\u{130}".repeat(120));
+    assert!(typed.len() <= Email::MAX_LEN);
+    assert!(typed.to_lowercase().len() > Email::MAX_LEN);
+    assert_eq!(Email::parse(&typed), Err(AccountError::BadEmail));
+
+    // A shorter one is kept, and what is kept reads back as itself.
+    let typed = format!("ana@{}.org", "\u{130}".repeat(20));
+    let kept = email(&typed);
+    assert!(kept.as_str().len() > typed.len() && kept.as_str().len() <= Email::MAX_LEN);
+    assert_eq!(Email::parse(kept.as_str()), Ok(kept));
+}

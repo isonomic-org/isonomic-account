@@ -1,5 +1,20 @@
 # Progress
 
+## 14 Dec 2026, every parser and decoder fuzzed
+
+- Six more fuzz targets, fourteen in all: `records` (every record decoded
+  and read back, and IDs, action names and email addresses as text),
+  `key_log_logic` (key logs built from input and signed with test keys,
+  so the log rules behind the signature check are fuzzed), `account`,
+  `recovery_kit`, `checkpoint_standing` and `eth`. `fuzz/README.md` lists
+  them.
+- `fuzz/smoke.sh` runs every target for a few seconds, starting from the
+  frozen vectors. CI runs it on every pull request, five seconds a target.
+- Fixed: an email address could be kept longer than its limit, because
+  some letters are longer in lower case than as typed, and was then
+  refused when read again. The limit now holds for the address as kept.
+- All fourteen targets ran five minutes each with no failure.
+
 ## 14 Dec 2026, the managed key's entries made exact
 
 - `managed::admit_entry` takes the joining computer's device key and its

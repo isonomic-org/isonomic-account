@@ -6,6 +6,7 @@
 //! of one row, dropping a row or adding one never verifies.
 #![no_main]
 
+use id_fuzz::parts;
 use id_stream::{
     chain_bytes, row_data, verify_checkpoint, Checkpoint, Expected, Head, StreamError, StreamId,
 };
@@ -79,15 +80,3 @@ fuzz_target!(|data: &[u8]| {
     more.insert(i, row_data(&changed));
     assert!(check(None, more).is_err());
 });
-
-/// Splits input into parts, each preceded by a two-byte big-endian length.
-fn parts(mut data: &[u8], max: usize) -> Vec<&[u8]> {
-    let mut out = Vec::new();
-    while out.len() < max && data.len() >= 2 {
-        let n = usize::from(u16::from_be_bytes([data[0], data[1]]));
-        let end = (2 + n).min(data.len());
-        out.push(&data[2..end]);
-        data = &data[end..];
-    }
-    out
-}

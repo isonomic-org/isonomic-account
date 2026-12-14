@@ -8,6 +8,7 @@
 use id_core::log::{replay, BindingCheck, Directory};
 use id_core::Signed;
 use id_eth::EthBinding;
+use id_fuzz::parts;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
@@ -21,15 +22,3 @@ fuzz_target!(|data: &[u8]| {
     let _ = directory.accept(&entries, &checks);
     let _ = directory.accept(&entries, &checks);
 });
-
-/// Splits input into parts, each preceded by a two-byte big-endian length.
-fn parts(mut data: &[u8], max: usize) -> Vec<&[u8]> {
-    let mut out = Vec::new();
-    while out.len() < max && data.len() >= 2 {
-        let n = usize::from(u16::from_be_bytes([data[0], data[1]]));
-        let end = (2 + n).min(data.len());
-        out.push(&data[2..end]);
-        data = &data[end..];
-    }
-    out
-}

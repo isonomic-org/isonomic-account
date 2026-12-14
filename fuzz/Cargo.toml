@@ -12,8 +12,15 @@ cargo-fuzz = true
 [workspace]
 members = ["."]
 
+[lib]
+path = "src/lib.rs"
+
 [dependencies]
 libfuzzer-sys = "0.4"
+ring = "0.17"
+serde = "1"
+serde_bytes = "0.11"
+iam-account = { path = "../crates/iam-account" }
 id-check = { path = "../crates/id-check" }
 id-core = { path = "../crates/id-core" }
 id-eth = { path = "../crates/id-eth" }
@@ -69,5 +76,41 @@ doc = false
 [[bin]]
 name = "stream"
 path = "fuzz_targets/stream.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "records"
+path = "fuzz_targets/records.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "key_log_logic"
+path = "fuzz_targets/key_log_logic.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "account"
+path = "fuzz_targets/account.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "recovery_kit"
+path = "fuzz_targets/recovery_kit.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "checkpoint_standing"
+path = "fuzz_targets/checkpoint_standing.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "eth"
+path = "fuzz_targets/eth.rs"
 test = false
 doc = false

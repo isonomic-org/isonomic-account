@@ -13,9 +13,9 @@ Mac), fuzzing, frozen reference bytes, and `--locked` CI. Since then: the
 recovery kit, signed approvals for "ask first", owners' consents to moving an
 agent, and streams with signed checkpoints, none of which changes version 1.
 The log refuses to grow past its longest replayable length and refuses keys
-of the wrong length, both under test. Eight fuzz targets have run ten
-minutes each with no failure. Issues 7, 8, 9, 14, 15 and 17 are closed, and
-no pull request or issue is open in this repository.
+of the wrong length, both under test. Fourteen fuzz targets run with no
+failure, and CI runs each for a few seconds. Issues 7, 8, 9, 14, 15 and 17
+are closed, and no pull request or issue is open in this repository.
 
 **Open.**
 
@@ -210,7 +210,7 @@ Newest first; the kit decisions of 6 Dec 2026 are lettered.
 | Ethereum key and address derived; two-way binding verifies offline; no chain call; allow-list | Done. |
 | Private keys stay in the key store; macOS store tested on the Intel Mac | Done. On the Intel Mac, P-256 and Ed25519 keys were made in the login keychain, signed, verified and destroyed. A test build may not use the secure chip, so P-256 fell back to the keychain, as designed. Rerun with `cargo test -p id-keys --test macos -- --ignored --nocapture`. |
 | Timings on the Intel Mac; three-link grant chain under 1 ms | Done. 256 µs for a first check and 7.2 µs from the cache on the Intel Mac. |
-| Decoders fuzzed for ten minutes | Done: eight targets, ten minutes each, no failure. See below. |
+| Decoders fuzzed for ten minutes | Done: eight targets, ten minutes each; six more, five minutes each. No failure. See below. |
 | Requests filed with the engine, harness, SDK and one other component | Done: isonomic-capsule R7, and requests to the others, pinned to `d39a507`; updates to `b16468e` proposed on 9 Dec 2026. |
 
 ## Timings
@@ -250,9 +250,10 @@ cargo run --release -p root-spike
 
 ## Fuzzing
 
-Ten minutes per target, one process each, on Linux with a stable toolchain
-and no sanitizer (this workspace forbids `unsafe`). How to run them is in
-`fuzz/README.md`.
+One process per target, on Linux with a stable toolchain and no sanitizer
+(this workspace forbids `unsafe`): ten minutes for the first eight targets,
+five for the six added on 14 Dec 2026. How to run them is in
+`fuzz/README.md`; CI runs each for five seconds on every pull request.
 
 | Target | Runs | Failures |
 | --- | --- | --- |
@@ -264,13 +265,20 @@ and no sanitizer (this workspace forbids `unsafe`). How to run them is in
 | `signed_formats`: approvals, consents and checkpoints decoded and read back | 22.2 million | 0 |
 | `ownership`: agents' logs and consents held to a plain model | 107,934 | 0 |
 | `stream`: rows chained, checkpoints verified from every head, any change refused | 927,916 | 0 |
+| `records`: every record decoded and read back; IDs, actions and email addresses as text | 13.1 million | 0 |
+| `key_log_logic`: key logs built and signed, every reader held to the same answer | 190,159 | 0 |
+| `account`: computers, stored heads, wallets and the email login's entries | 343,999 | 0 |
+| `recovery_kit`: seeds written as words apart from the crate, read back, keys found | 582,447 | 0 |
+| `checkpoint_standing`: where a checkpoint's key stands, against the log | 249,471 | 0 |
+| `eth`: wallet signatures and bindings from any bytes, and signed ones recovered | 129,189 | 0 |
 
 Random bytes almost never carry a valid signature, so the first three
 targets mostly test decoding and stop at the signature check. `grant_logic`
 signs each mutated grant again with its issuer's test key, so the narrowing,
 scope, budget and delegation rules are reached, and it asserts that the cached
-check always gives the plain check's answer. The key-log rules behind the
-signature check are covered by the unit tests, not by fuzzing. `phrase`
+check always gives the plain check's answer. `key_log_logic` does the same
+for key logs, so the log rules behind the signature check are fuzzed too,
+and `account` and `checkpoint_standing` read such logs. `phrase`
 reads any text as a recovery phrase and checks that a phrase that parses
 gives a kit whose words parse back to it. `ownership` builds real agents'
 logs and signed consents, and holds `verify_ownership` to a plain model of

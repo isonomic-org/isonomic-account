@@ -5,6 +5,7 @@
 //! chain never panics.
 #![no_main]
 
+use id_fuzz::parts;
 use id_grants::{verify_chain, SignedGrant};
 use id_testkit::TestWorld;
 use libfuzzer_sys::fuzz_target;
@@ -17,15 +18,3 @@ fuzz_target!(|data: &[u8]| {
         .collect();
     let _ = verify_chain(&chain, &world, &world, 1_800_000_000);
 });
-
-/// Splits input into parts, each preceded by a two-byte big-endian length.
-fn parts(mut data: &[u8], max: usize) -> Vec<&[u8]> {
-    let mut out = Vec::new();
-    while out.len() < max && data.len() >= 2 {
-        let n = usize::from(u16::from_be_bytes([data[0], data[1]]));
-        let end = (2 + n).min(data.len());
-        out.push(&data[2..end]);
-        data = &data[end..];
-    }
-    out
-}
