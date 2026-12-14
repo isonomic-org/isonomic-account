@@ -24,6 +24,10 @@
 //! ([`KeyHolder`], [`managed`]). "Only this device" pauses the chain checks
 //! and every call to the email login ([`Reach`]).
 //!
+//! A computer can also be sent a signed notice of a join before it reads
+//! the log. It is checked against the log, and each join is shown once
+//! ([`notice`]).
+//!
 //! It opens no connection: the engine reads the chain and talks to the
 //! email login, and hands the answers in.
 //!
@@ -35,6 +39,7 @@ mod account;
 mod devices;
 mod join;
 pub mod managed;
+pub mod notice;
 mod reach;
 mod status;
 

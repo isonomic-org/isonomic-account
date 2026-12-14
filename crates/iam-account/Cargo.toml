@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 id-core.workspace = true
 id-eth.workspace = true
+serde.workspace = true
 
 [dev-dependencies]
 id-keys.workspace = true
