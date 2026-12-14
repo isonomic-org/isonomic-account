@@ -5,12 +5,13 @@
 
 use crate::AccountError;
 use id_core::log::{BindingCheck, Commitment, Entry, Log, Op, State};
-use id_core::{from_cbor, PublicKey, Signer, Timestamp};
+use id_core::{from_cbor, Digest, PublicKey, Signer, Timestamp};
 use std::collections::BTreeMap;
 
 /// A device key of the account: one computer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Device {
+    /// The computer's device key.
     pub key: PublicKey,
     /// The position of the entry that added the key.
     pub added_in: u64,
@@ -20,6 +21,7 @@ pub struct Device {
 
 /// The account's current device keys, oldest first, with the entry that
 /// added each. Names are the engine's; the log carries none.
+#[must_use]
 pub fn devices(log: &Log) -> Vec<Device> {
     let mut added: BTreeMap<PublicKey, (u64, Timestamp)> = BTreeMap::new();
     for signed in log.entries() {
@@ -59,10 +61,28 @@ pub const NEW_COMPUTER_NOTICE: &str = "A new computer signed in to your account"
 /// The computers in `now` that were not in `seen`: the ones to show
 /// [`NEW_COMPUTER_NOTICE`] for, oldest first. `seen` is the list this
 /// computer last showed; `now` is [`devices`] of the log just read.
+#[must_use]
 pub fn new_computers(seen: &[Device], now: &[Device]) -> Vec<Device> {
     now.iter()
         .filter(|d| !seen.iter().any(|s| s.key == d.key))
         .cloned()
+        .collect()
+}
+
+/// The commitments after this computer signs out: the current ones without
+/// its own rotation key `rotation`, which signs the entry and commits no
+/// successor. Every other commitment stays as it was. This is the `next`
+/// [`sign_out_entry`] takes.
+///
+/// It checks nothing: a fingerprint the log does not commit leaves the
+/// commitments as they are, and the log then refuses the entry.
+#[must_use]
+pub fn sign_out_next(state: &State, rotation: &Digest) -> Vec<Commitment> {
+    state
+        .next
+        .iter()
+        .filter(|c| c.key != *rotation)
+        .copied()
         .collect()
 }
 
@@ -74,7 +94,8 @@ pub fn new_computers(seen: &[Device], now: &[Device]) -> Vec<Device> {
 /// account's other computers.
 ///
 /// `next` is the account's commitments after the entry, without this
-/// computer's. The computer then goes back to a local identity of its own.
+/// computer's: [`sign_out_next`] gives them. The computer then goes back to
+/// a local identity of its own.
 /// Nothing changes if the entry is refused.
 pub fn sign_out_entry<'a>(
     log: &'a mut Log,

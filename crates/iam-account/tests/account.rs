@@ -104,7 +104,7 @@ fn email_sign_in_keeps_the_identity_and_commits_a_managed_key() {
         vec![Method::Email(email("Ana@example.com"))]
     );
     assert_eq!(account.wallet_address(), None);
-    assert!(!account.strict());
+    assert!(!account.strict_sign_in());
     // Signing in again from an account is refused.
     assert_eq!(
         account.sign_in_with_email(email("b@example.com")),
@@ -192,7 +192,7 @@ fn a_wallet_account_adds_and_removes_an_email_with_no_managed_key() {
     assert_eq!(without.methods().email, None);
     // Strict sign-in is for email accounts only.
     assert_eq!(
-        account.set_strict(true),
+        account.with_strict_sign_in(true),
         Err(AccountError::WrongKind(AccountKind::Wallet))
     );
 }
@@ -210,7 +210,10 @@ fn changes_open_to_one_kind_are_refused_to_the_others() {
         local.change_email(e.clone()),
         Err(AccountError::NotSignedIn)
     );
-    assert_eq!(local.set_strict(true), Err(AccountError::NotSignedIn));
+    assert_eq!(
+        local.with_strict_sign_in(true),
+        Err(AccountError::NotSignedIn)
+    );
     assert_eq!(
         local.link_wallet(p.log.state()),
         Err(AccountError::NotSignedIn)
@@ -237,7 +240,7 @@ fn signing_out_the_last_computer_needs_a_way_back() {
     let email_account = Account::local(p.log.id().clone())
         .sign_in_with_email(email("a@example.com"))
         .expect("in");
-    let strict = email_account.set_strict(true).expect("strict");
+    let strict = email_account.with_strict_sign_in(true).expect("strict");
     p.bind(&EthKey::generate());
     let wallet_account = Account::local(p.log.id().clone())
         .connect_wallet(p.log.state())
@@ -259,7 +262,10 @@ fn signing_out_the_last_computer_needs_a_way_back() {
         wallet_account.sign_out_guard(1, false),
         Ok(SignOutGuard::WarnWalletBringsBack)
     );
-    assert!(!strict.set_strict(false).expect("off").strict());
+    assert!(!strict
+        .with_strict_sign_in(false)
+        .expect("off")
+        .strict_sign_in());
 }
 
 #[test]

@@ -39,7 +39,9 @@ mod reach;
 mod status;
 
 pub use account::{Account, AccountKind, Email, Method, SignInMethods, SignOutGuard};
-pub use devices::{devices, new_computers, sign_out_entry, Device, NEW_COMPUTER_NOTICE};
+pub use devices::{
+    devices, new_computers, sign_out_entry, sign_out_next, Device, NEW_COMPUTER_NOTICE,
+};
 pub use join::{Admission, JoinRule, JoinWay, KeyHolder};
 pub use reach::{Gate, Reach, Step};
 pub use status::{anchor_status, confirmed_len, Anchor, AnchorStatus, ChainStatus, Network};
@@ -114,4 +116,18 @@ impl fmt::Display for AccountError {
     }
 }
 
-impl std::error::Error for AccountError {}
+impl std::error::Error for AccountError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            AccountError::Log(e) => Some(e),
+            _ => None,
+        }
+    }
+}
+
+/// A refusal by the key log, so `?` carries it out of a step.
+impl From<id_core::log::LogError> for AccountError {
+    fn from(e: id_core::log::LogError) -> Self {
+        AccountError::Log(e)
+    }
+}

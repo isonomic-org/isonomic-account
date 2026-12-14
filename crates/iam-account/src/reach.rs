@@ -49,19 +49,41 @@ pub enum Gate {
     TurnOffFirst,
 }
 
+impl Gate {
+    /// True only for [`Gate::Go`]: the step may be taken now.
+    #[must_use]
+    pub fn is_go(self) -> bool {
+        self == Gate::Go
+    }
+}
+
 impl Reach {
+    /// "Only this device" is off: the chain and the email login may be
+    /// reached. The same as [`Reach::default`].
+    pub const EVERYWHERE: Reach = Reach {
+        only_this_device: false,
+    };
+
+    /// "Only this device" is on.
+    pub const ONLY_THIS_DEVICE: Reach = Reach {
+        only_this_device: true,
+    };
+
     /// True when the account may read the chain.
+    #[must_use]
     pub fn chain(self) -> bool {
         !self.only_this_device
     }
 
     /// True when the account may contact the email login.
+    #[must_use]
     pub fn email_login(self) -> bool {
         !self.only_this_device
     }
 
     /// What to do with `step`. Background chain checks pause; every step a
     /// person asks for waits until the switch is off, signing out included.
+    #[must_use]
     pub fn gate(self, step: Step) -> Gate {
         match (self.only_this_device, step) {
             (false, _) => Gate::Go,
