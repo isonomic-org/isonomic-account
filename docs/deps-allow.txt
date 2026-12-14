@@ -1,6 +1,7 @@
 # Every package allowed in Cargo.lock, one per line. A new line here is a
 # reviewed decision: nothing that opens a socket or talks to a chain.
 # Enforced by crates/id-core/tests/core.rs.
+iam-account
 id-eth
 base16ct
 base64ct

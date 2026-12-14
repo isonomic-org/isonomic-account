@@ -1,5 +1,22 @@
 # Progress
 
+## 14 Dec 2026, the account crate, part 1
+
+- `iam-account`: local, email account or wallet account, with the email
+  address and a wallet as the only two sign-in methods. Email sign-in keeps
+  the identity and marks the managed key; a wallet account is at the
+  wallet the key log binds; linking, unlinking, adding and changing an
+  email, strict sign-in, and what signing out the last computer needs.
+- `anchor_status` compares the head stored on the chain with the held log:
+  not anchored, anchored, pending, behind, or a fork. `confirmed_len` is how
+  far a computer with no head of its own accepts a log.
+- `ChainStatus` is the account page's line. Until the network is live it is
+  "Not on the chain yet", an ordinary state.
+- `devices` lists the computers from the log, and `sign_out_entry` removes
+  this computer's own key in one entry, offline.
+- No frozen format changes. The parts that need the contracts' bindings
+  wait for that repository to be public.
+
 ## 14 Dec 2026, the name and the contracts pin
 
 - The prose says Isonomic IAM: `README.md`, `NOTICE`, `SECURITY.md`,
