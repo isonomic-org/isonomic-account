@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Report a security problem in isonomic-iam privately, through GitHub's private
+Report a security problem in Isonomic IAM privately, through GitHub's private
 vulnerability reporting: open this repository's **Security** tab and choose
 **Report a vulnerability**. That opens a private advisory that only the
 maintainers can read.

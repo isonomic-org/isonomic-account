@@ -1,6 +1,6 @@
-# isonomic-iam
+# Isonomic IAM
 
-Identity and authority for Isonomic.
+Identity and authority for Isonomic. The repository is `isonomic-iam`.
 
 - Every person, agent and app has a cryptographic identity: a signed key log
   its owner keeps, with an Ethereum key bound in.
@@ -40,6 +40,12 @@ cargo test --workspace
 - Cryptography comes from audited libraries. No primitive is written here.
 - Tests are hermetic. Anything that needs a Mac runs with one command, listed in
   `docs/status.md`.
+- The product is Isonomic IAM. The earlier name stays only in frozen wire
+  values (prefixes, salts, the binding message, key-store labels and
+  `vectors/`); `crates/id-core/tests/names.rs` holds the list.
+- `CONTRACTS_REF` is the commit of `isonomic-contracts` this repository is
+  written against: one line of 40 lower-case hexadecimal characters, checked
+  by the same test.
 
 Read `docs/spec.md` for the contracts, `docs/status.md` for where things
 stand, and `docs/PROGRESS.md` for the log.

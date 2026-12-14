@@ -1,6 +1,6 @@
 # Specification
 
-What the crates promise. **Version 1 is frozen** as of 15 Nov 2026.
+What the Isonomic IAM crates promise. **Version 1 is frozen** as of 15 Nov 2026.
 `vectors/v1/vectors.txt` holds real key logs and grants as bytes, with the
 IDs and the decision they must produce; every later version must still
 decode and verify them to the same answers (`crates/id-check/tests/vectors.rs`).
