@@ -157,4 +157,51 @@ def cb_text(s): b=s.encode(); assert len(b)<24; return bytes([0x60+len(b)])+b
 def cb_bytes32(b): return b'\x58\x20'+b
 com=b'\xa3'+cb_text('k')+cb_bytes32(rotf)+cb_text('r')+cb_text('device')+cb_text('d')+cb_bytes32(fp(2,dev))
 put('commitment.device',com)
+# --- deterministic P-256 signatures (RFC 6979, SHA-256), low s ---
+def det_k(d,h):
+    x=d.to_bytes(32,'big'); z=(int.from_bytes(h,'big')%n).to_bytes(32,'big')
+    mac=lambda K,m: hmac.new(K,m,'sha256').digest()
+    V=b'\x01'*32; K=b'\0'*32
+    K=mac(K,V+b'\0'+x+z); V=mac(K,V); K=mac(K,V+b'\x01'+x+z); V=mac(K,V)
+    while True:
+        V=mac(K,V); k=int.from_bytes(V,'big')
+        if 0<k<n: return k
+        K=mac(K,V+b'\0'); V=mac(K,V)
+def sign_raw(d,h):
+    k=det_k(d,h); r=mul(k)[0]%n
+    return r,pow(k,-1,n)*(int.from_bytes(h,'big')+r*d)%n
+def sign(d,h): r,s=sign_raw(d,h); return w(r),w(min(s,n-s))
+def verify(pk,h,r,s):
+    Q=(int.from_bytes(pk[1:33],'big'),int.from_bytes(pk[33:],'big')); r=int.from_bytes(r,'big'); s=int.from_bytes(s,'big')
+    i=pow(s,-1,n); X=add(mul(int.from_bytes(h,'big')*i%n),mul(r*i%n,Q))
+    return 0<r<n and 0<s<=n//2 and X is not None and X[0]%n==r
+# RFC 6979 A.2.5, SHA-256, message "sample"
+assert sign_raw(0xC9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721,sha(b'sample'))==(0xEFD48B2AACB6A8FD1140DD9CD45E81D69D2C877B56AAF991C34D0EA84EAF3716,0xF7CB1C942D657C41D436C7A1B6E29F65F3E900DBB9AFF4064DC4AB2F843ACDA8)
+# --- the managed key of an email account ---
+NAME='email-login'
+def cb_arr(items): assert len(items)<24; return bytes([0x80+len(items)])+b''.join(items)
+def cb_com(k,role,**named):  # {k, r} and at most one of d (a device's key) and m (a holder's name)
+    assert len(named)<2
+    b=bytes([0xa2+len(named)])+cb_text('k')+cb_bytes32(k)+cb_text('r')+cb_text(role)
+    for f,v in named.items(): b+=cb_text(f)+(cb_text(v) if isinstance(v,str) else cb_bytes32(v))
+    return b
+def cb_add(pk): return b'\xa1'+cb_text('add')+b'\xa1'+cb_text('k')+b'\xa2'+cb_text('a')+cb_text('p256')+cb_text('k')+b'\x58\x41'+pk
+def statement(pos,label,signers,commits,signer_d,name):
+    h=sha(label); st=keccak(keccak(KC_T)+w(pos)+h+keccak(b''.join(hkey(k) for k in signers))+keccak(b''.join(hcom(c) for c in commits))+b'\0'*32)
+    dg=keccak(b'\x19\x01'+dsep+st); r,s=sign(signer_d,dg); assert verify(pub(signer_d),dg,r,s)
+    put(f'{name}.head',h); put(f'{name}.statement.digest',dg); put(f'{name}.statement.r',r); put(f'{name}.statement.s',s)
+devf=fp(2,dev); m0=fp(2,pub(8)); m1=fp(2,pub(9)); rot2=fp(2,pub(10)); newf=fp(2,newdev)
+r1f=fp(2,pub(recovery_v2(b'\0'*32,1)))
+put('managed.name',NAME); put('managed.key.0.fingerprint',m0); put('managed.key.1.fingerprint',m1)
+put('managed.commitment',cb_com(m0,'device',m=NAME))
+# 1. email sign-in: entry 1, signed by the computer's rotation key (scalar 2); commits managed key 0
+put('managed.signin.next',cb_arr([cb_com(rot2,'device',d=devf),cb_com(m0,'device',m=NAME),cb_com(r0f,'recovery')]))
+statement(1,b'draft head of the email sign-in entry',[(2,dev)],[(rot2,1),(m0,1),(r0f,2)],2,'managed.signin')
+# 2. admission: entry 2, signed by managed key 0 (scalar 8); adds a computer, commits managed key 1
+put('managed.admit.ops',cb_arr([cb_add(newdev)]))
+put('managed.admit.next',cb_arr([cb_com(rot2,'device',d=devf),cb_com(m1,'device',m=NAME),cb_com(newrot,'device',d=newf),cb_com(r0f,'recovery')]))
+statement(2,b'draft head of the admission entry',[(2,dev),(2,newdev)],[(rot2,1),(m1,1),(newrot,1),(r0f,2)],8,'managed.admit')
+# 3. removal: entry 3, signed by recovery key 0 of kit 0; no managed commitment is left
+put('managed.remove.next',cb_arr([cb_com(rot2,'device',d=devf),cb_com(newrot,'device',d=newf),cb_com(r1f,'recovery')]))
+statement(3,b'draft head of the removal entry',[(2,dev),(2,newdev)],[(rot2,1),(newrot,1),(r1f,2)],recovery_v2(b'\0'*32,0),'managed.remove')
 print('\n'.join(out))

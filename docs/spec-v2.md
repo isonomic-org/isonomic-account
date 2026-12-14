@@ -197,6 +197,101 @@ key's statement should only count after a delay (a stolen, unlocked device
 can publish one forged entry before the recovery key replaces it). This
 proposal sets no limit and no delay, and leaves both to the owner.
 
+## The managed key of an email account
+
+An email account commits one rotation key that the email login holds, so
+that a new computer can be signed in with an email code. It is an ordinary
+commitment with the role `device`. A local identity and a wallet account
+commit none. The four parts below are the whole of it; nothing in the
+shared encodings changes, because the account contract sees a managed
+commitment as `Commit(fingerprint, 1)` like any other. The rules here are
+the log's, checked by the library.
+
+All vectors continue the person of F1 on chain id 31337. Each statement is
+signed as F5 says, with the nonce of RFC 6979 so that the values can be
+reproduced; `head` values are placeholders, as in F5.
+
+### Naming it in the log
+
+A `next` item may carry `m`, a text of 1 to 32 bytes that names who holds
+the key. One value is defined: `email-login`. Vector: `managed.commitment`,
+the CBOR of `{k, r: "device", m: "email-login"}`.
+
+1. `m` appears only with the role `device`, never together with `d`, and a
+   fingerprint committed with `m` is committed nowhere else in the entry.
+2. A log holds at most one commitment with `m` at a time.
+3. A managed key is P-256 and signs one log entry and at most one
+   statement. It signs no grant, approval, data or operation.
+4. An entry signed by a key committed with `m` is an admission, below, and
+   nothing else. So a managed key never removes a signing key, never
+   changes a binding or an owner, never touches a recovery commitment or
+   another computer's commitment, and never names a new implementation.
+5. An entry that is not signed by a recovery key or by the managed key
+   itself carries the managed commitment over unchanged.
+
+### The entry a computer appends at email sign-in
+
+Signed by the computer's own device rotation key, on a log with no managed
+commitment.
+
+- `ops` is empty: no key is added or removed, so the address stays.
+- `next` is the current commitments without the signing key, plus the
+  computer's next rotation key (with its `d`) and the managed key's
+  fingerprint with `m`, as the email login reported it.
+- Its statement has `position` one above, the same `signersAfter`, the new
+  `nextAfter` and a zero `newImplementation`.
+
+Vectors: `managed.signin.next` and `managed.signin.statement.*`.
+
+### The entry and statement that add a computer
+
+Signed by the current managed key, both of them.
+
+- `ops` is exactly one `add` of the new computer's P-256 signing key.
+- `next` is the current commitments with the managed commitment replaced
+  by the next managed key (same `m`), plus the new computer's first
+  rotation key with `d` naming its signing key. Every other item is carried
+  over as it was.
+- The statement has `position` one above, `signersAfter` with the new key
+  appended, the matching `nextAfter` and a zero `newImplementation`.
+
+Whether a code alone is enough, or an approval from a computer already in
+the account is asked for too, is decided by the email login before it
+signs. That switch is not in the log. Vectors: `managed.admit.ops`,
+`managed.admit.next` and `managed.admit.statement.*`.
+
+### Removal by a recovery key
+
+Signed by a recovery key, and only by one.
+
+- `ops` is empty.
+- `next` holds no item with `m`. Every other device commitment is carried
+  over as it was; the recovery commitments may change, as in any recovery
+  entry.
+- The statement is a recovery key's: it carries the entry's position and a
+  zero `newImplementation`.
+
+After it the account works through its computers and the kit. Vectors:
+`managed.remove.next` and `managed.remove.statement.*`.
+
+**Open question:** whether `m` stays one fixed text or names the operator
+of the email login, so that a log shows which service holds the key. This
+proposal defines the one text.
+
+**Open question:** whether the managed key may also sign an entry that
+only drops its own commitment, for closing an account without the kit.
+This proposal does not allow it: rule 4 leaves the admission alone.
+
+**Open question:** whether a wallet account that adds an email address
+may commit a managed key. This proposal says no: the address then only
+finds the account, and the wallet brings a computer in.
+
+**Open question:** the contract accepts a device key's statement that drops
+a managed commitment, since it cannot tell one from another. Rule 5 makes
+the library refuse the entry, so the two disagree and the account shows a
+fork. Whether the contract should learn a third role instead is left to
+the owner; this proposal changes no contract encoding.
+
 ## What does not change
 
 The CBOR rules, the envelope, the grant format, the check function and its
