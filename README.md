@@ -48,5 +48,6 @@ cargo test --workspace
   written against: one line of 40 lower-case hexadecimal characters, checked
   by the same test.
 
-Read `docs/spec.md` for the contracts, `docs/status.md` for where things
-stand, and `docs/PROGRESS.md` for the log.
+Read `docs/spec.md` for the contracts, `docs/accounts.md` for accounts in
+product terms, `docs/status.md` for where things stand, and
+`docs/PROGRESS.md` for the log.

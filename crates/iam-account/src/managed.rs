@@ -22,7 +22,8 @@ use crate::AccountError;
 use id_core::log::{BindingCheck, Commitment, Log, Op, Role, State};
 use id_core::{Digest, PublicKey, Signer, Timestamp};
 
-/// The managed key's commitment, by the fingerprint of its rotation key.
+/// The managed key's commitment, by the fingerprint of its rotation key:
+/// a commitment under the role `device`, like a computer's.
 pub fn managed(key: Digest) -> Commitment {
     Commitment {
         key,
@@ -79,6 +80,14 @@ pub fn has_managed(state: &State, key: &Digest) -> bool {
 /// signing key, plus this computer's next rotation key and `key`, both under
 /// the role `device`. Nothing else may change. A `key` the log already
 /// commits, a computer's rotation key among them, is refused.
+///
+/// # Errors
+///
+/// [`AccountError::BadEntry`] when the log already commits `key`, or `next`
+/// is not exactly the commitments described above.
+/// [`AccountError::NotADevice`] when `rotation_key` is not committed under
+/// the role `device`. [`AccountError::Log`] when the key log refuses the
+/// entry.
 pub fn commit_managed_entry<'a>(
     log: &'a mut Log,
     key: Digest,
@@ -124,7 +133,9 @@ pub fn commit_managed_entry<'a>(
 /// their fingerprints. `now` is as recorded when it was committed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Handover {
+    /// The managed key that signs this admission. It signs nothing after.
     pub now: Digest,
+    /// The managed key the admission commits, which signs the next one.
     pub then: Digest,
 }
 
@@ -133,7 +144,10 @@ pub struct Handover {
 /// another computer later.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Joining {
+    /// The new computer's device key, which the admission adds.
     pub key: PublicKey,
+    /// The fingerprint of the new computer's first rotation key, which the
+    /// admission commits under the role `device`.
     pub rotation: Digest,
 }
 
@@ -164,6 +178,16 @@ pub fn admission_next(state: &State, keys: Handover, rotation: Digest) -> Vec<Co
 ///
 /// Whether the email code alone is enough is [`crate::Account::admit`]'s
 /// answer, checked before this is called.
+///
+/// # Errors
+///
+/// [`AccountError::NotManaged`] when `managed_key` is not `keys.now`, or the
+/// log does not commit `keys.now` under the role `device`.
+/// [`AccountError::BadEntry`] when the computer's device key is already in
+/// the account, when `keys.then` or the computer's rotation key is already
+/// committed or the two are the same key, or when `next` is not
+/// [`admission_next`]'s commitments. [`AccountError::Log`] when the key log
+/// refuses the entry.
 pub fn admit_entry<'a>(
     log: &'a mut Log,
     joining: Joining,
@@ -201,6 +225,14 @@ pub fn admit_entry<'a>(
 /// recovery commitments in the same entry. If a computer's rotation
 /// fingerprint is passed by mistake, that one commitment is all that goes:
 /// the computer stays in the account and the managed key stays committed.
+///
+/// # Errors
+///
+/// [`AccountError::NotManaged`] when the log does not commit `key` under the
+/// role `device`. [`AccountError::NotRecovery`] when `recovery_key` is not a
+/// committed recovery key. [`AccountError::BadEntry`] when `next` still
+/// holds `key` or changes any other device commitment.
+/// [`AccountError::Log`] when the key log refuses the entry.
 pub fn remove_managed_entry<'a>(
     log: &'a mut Log,
     key: Digest,

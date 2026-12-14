@@ -23,7 +23,10 @@ pub enum Network {
 /// and its digest, written by the account on its own keys' authority.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Anchor {
+    /// The position of the anchored entry in the account's key log, the
+    /// first entry being 0.
     pub position: u64,
+    /// The digest of that entry.
     pub head: Digest,
 }
 
@@ -37,17 +40,27 @@ pub enum AnchorStatus {
     Anchored,
     /// The held log leads to the anchor and goes on past it: entries made
     /// offline whose statements are not on the chain yet.
-    Pending { anchored: u64 },
+    Pending {
+        /// The position of the entry the chain holds.
+        anchored: u64,
+    },
     /// The anchor is further on than the held log. Fetch the newer entries
     /// from another computer and verify them before accepting them.
-    Behind { anchored: u64 },
+    Behind {
+        /// The position of the entry the chain holds.
+        anchored: u64,
+    },
     /// The anchor names an entry the held log does not lead to. Shown to
     /// the person; nothing switches on its own.
-    Fork { at: u64 },
+    Fork {
+        /// The anchored position, where the held log has another entry.
+        at: u64,
+    },
 }
 
 /// Compares the held log with the anchor read from the chain, `None` when
-/// the account is not deployed.
+/// the account is not deployed. The answer goes to [`ChainStatus::of`] for
+/// the line the account page shows.
 pub fn anchor_status(held: &Log, anchored: Option<Anchor>) -> AnchorStatus {
     let Some(anchor) = anchored else {
         return AnchorStatus::NotAnchored;
