@@ -270,7 +270,12 @@ targets mostly test decoding and stop at the signature check. `grant_logic`
 signs each mutated grant again with its issuer's test key, so the narrowing,
 scope, budget and delegation rules are reached, and it asserts that the cached
 check always gives the plain check's answer. The key-log rules behind the
-signature check are covered by the unit tests, not by fuzzing. `phrase`
+signature check are covered by the unit tests, not by fuzzing: on every CI
+run `crates/id-recovery/tests/key_log_model.rs` takes 32 logs through random
+appends, rotations, revocations and recoveries from the kit, with faults
+mixed in, and holds each to a plain model of the rules. The log must accept
+and refuse what the model does, for the same reason, and agree with it on
+the state, on the kit's next key, on every replayed prefix and on forks. `phrase`
 reads any text as a recovery phrase and checks that a phrase that parses
 gives a kit whose words parse back to it. `ownership` builds real agents'
 logs and signed consents, and holds `verify_ownership` to a plain model of
@@ -285,6 +290,9 @@ histories in `crates/id-core/tests/transfer_model.rs` on every CI run.
   commit to checkpoints, which would be a format change.
 - `Log::create` still accepts a person with no recovery commitment. Such an
   identity has no kit.
+- A rotation key that signed an earlier entry can be committed to again by
+  a later one. The log refuses only an entry that commits to its own signer
+  (rule 3); that owners use each key once is their practice, not a check.
 - The kit document that isonomic-sdk's `identity.kit_*` calls carry (the ID,
   the log, a fingerprint) is the engine's; this crate supplies the words and
   the keys.
