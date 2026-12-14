@@ -1,0 +1,33 @@
+[package]
+name = "iam-bench"
+description = "Benchmarks of the key log, the recovery kit and account sign-in, with the fixtures they share."
+version.workspace = true
+edition.workspace = true
+license = "GPL-3.0-or-later"
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+iam-account = { path = "../iam-account" }
+id-core.workspace = true
+id-eth.workspace = true
+id-recovery = { path = "../id-recovery" }
+ring.workspace = true
+
+[dev-dependencies]
+criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }
+
+[[bench]]
+name = "log"
+harness = false
+
+[[bench]]
+name = "recovery"
+harness = false
+
+[[bench]]
+name = "account"
+harness = false
+
+[lints]
+workspace = true

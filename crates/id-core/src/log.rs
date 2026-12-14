@@ -21,14 +21,15 @@
 //! [`Directory`] remembers what it has accepted and refuses a log that is
 //! not a continuation of it.
 
-use crate::{
-    from_cbor, to_cbor, Digest, KeyResolver, PrincipalId, PublicKey, Signed, Signer, Timestamp,
-};
+use crate::{from_cbor, to_cbor, Digest, PrincipalId, PublicKey, Signed, Signer, Timestamp};
 use ring::rand::{SecureRandom, SystemRandom};
 use serde::{Deserialize, Serialize};
 use serde_bytes::ByteBuf;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+
+mod directory;
+pub use directory::Directory;
 
 /// The signing and hashing domain of log entries.
 pub const DOMAIN: &str = "log";
@@ -447,70 +448,4 @@ impl Log {
     pub fn id(&self) -> &PrincipalId {
         &self.state.id
     }
-}
-
-/// The logs a verifier has accepted, one per identity.
-#[derive(Clone, Debug, Default)]
-pub struct Directory {
-    known: BTreeMap<PrincipalId, (Vec<Digest>, State)>,
-    version: u64,
-}
-
-impl Directory {
-    /// Verifies a log and remembers it. A longer continuation of a known log
-    /// replaces it; an older copy changes nothing; a log that parts ways
-    /// with the known one is refused as a [`LogError::Fork`].
-    pub fn accept(
-        &mut self,
-        log: &[Signed],
-        checks: &[&dyn BindingCheck],
-    ) -> Result<&State, LogError> {
-        let state = replay(log, checks)?;
-        let shown: Vec<Digest> = log.iter().map(|e| e.id(DOMAIN)).collect();
-        let id = state.id.clone();
-        let newer = match self.known.get(&id) {
-            None => true,
-            Some((seen, _)) => {
-                let same = seen.iter().zip(&shown).take_while(|(a, b)| a == b).count();
-                if same < seen.len() && same < shown.len() {
-                    let by_recovery = signer_role(log, same) == Some(Role::Recovery);
-                    return Err(LogError::Fork {
-                        at: same as u64,
-                        by_recovery,
-                    });
-                }
-                shown.len() > seen.len()
-            }
-        };
-        if newer {
-            self.known.insert(id.clone(), (shown, state));
-            self.version += 1;
-        }
-        Ok(&self.known[&id].1)
-    }
-
-    /// Goes up by one every time an accepted log changes what the directory
-    /// knows. Caches of verified grants compare it to notice key changes.
-    pub fn version(&self) -> u64 {
-        self.version
-    }
-
-    /// The last accepted state of an identity.
-    pub fn state(&self, id: &PrincipalId) -> Option<&State> {
-        self.known.get(id).map(|(_, state)| state)
-    }
-}
-
-impl KeyResolver for Directory {
-    fn is_current_key(&self, principal: &PrincipalId, key: &PublicKey, _at: Timestamp) -> bool {
-        self.state(principal)
-            .is_some_and(|state| state.keys.contains_key(key))
-    }
-}
-
-/// The role under which entry `i` of a verified log was signed.
-fn signer_role(log: &[Signed], i: usize) -> Option<Role> {
-    let before: Entry = from_cbor(log.get(i.checked_sub(1)?)?.payload()).ok()?;
-    let signer = log.get(i)?.signer().fingerprint();
-    committed_role(&before.next, &signer)
 }

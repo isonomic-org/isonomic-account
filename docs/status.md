@@ -242,6 +242,9 @@ machine, took 1499 µs for a first chain check, over the target; that is why
 verified chains are cached: the broker verifies a chain once per session, and
 `ChainCache` makes every later check a few microseconds.
 
+The key log, the recovery kit and signing in have criterion benchmarks
+(`cargo bench -p iam-bench`); their baseline is in `docs/benchmarks.md`.
+
 To measure again on the Intel Mac, from a checkout:
 
 ```sh

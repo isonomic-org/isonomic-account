@@ -84,3 +84,34 @@ p256
 primeorder
 security-framework
 security-framework-sys
+# Benchmarks only (crates/iam-bench, a development dependency): criterion
+# and what it uses to time, compare and report runs. Nothing here is linked
+# into the library, and none of it opens a socket.
+aho-corasick
+anes
+anstyle
+autocfg
+cast
+clap
+clap_builder
+clap_lex
+criterion
+criterion-plot
+either
+hermit-abi
+iam-bench
+is-terminal
+itertools
+itoa
+memchr
+num-traits
+oorandom
+regex
+regex-automata
+regex-syntax
+same-file
+serde_json
+tinytemplate
+walkdir
+winapi-util
+zmij

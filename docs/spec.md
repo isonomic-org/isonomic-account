@@ -112,7 +112,10 @@ replaces what it knew; an older copy changes nothing; a log that parts ways
 with the known one is refused as a fork, with the position and whether the
 competing entry was signed by a recovery key. A person decides what to do
 with a fork. Nothing switches branches on its own. `Directory::version`
-goes up whenever what it knows changes.
+goes up whenever what it knows changes. It answers as `replay` would, but
+entries byte for byte the same, signature included, as ones it has already
+accepted only have their bindings checked again, so a continuation costs
+little more than its new entries.
 
 What this does not stop: someone holding an unused rotation key from a lost,
 unlocked device can show a forged branch to a verifier that has never seen
