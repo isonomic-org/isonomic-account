@@ -209,9 +209,74 @@ pub enum LogError {
     },
 }
 
+impl LogError {
+    /// A short name for the kind of refusal that never changes, for callers
+    /// that tell refusals apart or send them over the wire. It leaves out
+    /// the entry position. The words of [`fmt::Display`] are for people and
+    /// may be improved; this is not.
+    pub fn code(&self) -> &'static str {
+        match self {
+            LogError::Empty => "log_empty",
+            LogError::TooLong => "log_too_long",
+            LogError::Malformed(_) => "log_malformed",
+            LogError::BadSignature(_) => "log_bad_signature",
+            LogError::BrokenChain(_) => "log_broken_chain",
+            LogError::GenesisSigner => "log_genesis_signer",
+            LogError::NotCommitted(_) => "log_not_committed",
+            LogError::Reused(_) => "log_key_reused",
+            LogError::RecoveryChanged(_) => "log_recovery_changed",
+            LogError::Binding(_) => "log_bad_binding",
+            LogError::Signing => "log_signing_failed",
+            LogError::Fork { .. } => "log_fork",
+        }
+    }
+}
+
 impl fmt::Display for LogError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{self:?}")
+        match self {
+            LogError::Empty => write!(f, "the key log is empty"),
+            LogError::TooLong => write!(f, "the key log is too long"),
+            LogError::Malformed(n) => write!(f, "key log entry {n} is malformed"),
+            LogError::BadSignature(n) => {
+                write!(f, "the signature of key log entry {n} does not verify")
+            }
+            LogError::BrokenChain(n) => {
+                write!(f, "key log entry {n} does not follow the entry before it")
+            }
+            LogError::GenesisSigner => {
+                write!(f, "the first key log entry is not signed by a key it adds")
+            }
+            LogError::NotCommitted(n) => write!(
+                f,
+                "key log entry {n} is signed by a key the entry before it did not commit to"
+            ),
+            LogError::Reused(n) => {
+                write!(
+                    f,
+                    "key log entry {n} commits again to the key that signed it"
+                )
+            }
+            LogError::RecoveryChanged(n) => write!(
+                f,
+                "key log entry {n} changes the recovery keys without a recovery key"
+            ),
+            LogError::Binding(n) => write!(
+                f,
+                "a binding in key log entry {n} has no checker or its proof does not verify"
+            ),
+            LogError::Signing => write!(f, "the key store refused to sign the key log entry"),
+            LogError::Fork { at, by_recovery } => {
+                write!(
+                    f,
+                    "the key log parts ways with the one accepted before at entry {at}"
+                )?;
+                if *by_recovery {
+                    write!(f, ", with an entry signed by a recovery key")?;
+                }
+                Ok(())
+            }
+        }
     }
 }
 

@@ -135,12 +135,46 @@ pub enum AccountError {
     Log(id_core::log::LogError),
 }
 
+impl AccountError {
+    /// A short name for the kind of refusal that never changes, for callers
+    /// that tell refusals apart or send them over the wire. A refusal by the
+    /// key log has the key log's own code. The words of [`fmt::Display`] are
+    /// for people and may be improved; this is not.
+    pub fn code(&self) -> &'static str {
+        match self {
+            AccountError::NotLocal => "already_signed_in",
+            AccountError::NotSignedIn => "not_signed_in",
+            AccountError::WrongKind(_) => "wrong_account_kind",
+            AccountError::BadEmail => "bad_email",
+            AccountError::NoEmail => "no_email",
+            AccountError::NoWallet => "no_wallet",
+            AccountError::StillBound => "wallet_still_bound",
+            AccountError::WalletIsAccount => "wallet_is_account",
+            AccountError::OtherIdentity => "other_identity",
+            AccountError::NotADevice => "not_a_device",
+            AccountError::NeedsKitOrApproval => "needs_kit_or_approval",
+            AccountError::NotManaged => "not_managed_key",
+            AccountError::NotRecovery => "needs_recovery_key",
+            AccountError::BadEntry => "bad_entry",
+            AccountError::OnlyThisDevice => "only_this_device",
+            AccountError::Log(e) => e.code(),
+        }
+    }
+}
+
 impl fmt::Display for AccountError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             AccountError::NotLocal => write!(f, "already signed in to an account"),
             AccountError::NotSignedIn => write!(f, "not signed in to an account"),
-            AccountError::WrongKind(kind) => write!(f, "not open to {}", kind.label()),
+            AccountError::WrongKind(kind) => {
+                let whom = match kind {
+                    AccountKind::Local => "a local identity",
+                    AccountKind::Email => "an email account",
+                    AccountKind::Wallet => "a wallet account",
+                };
+                write!(f, "not available for {whom}")
+            }
             AccountError::BadEmail => write!(f, "not an email address"),
             AccountError::NoEmail => write!(f, "the account has no email address"),
             AccountError::NoWallet => write!(f, "the key log binds no wallet"),
@@ -148,21 +182,23 @@ impl fmt::Display for AccountError {
             AccountError::WalletIsAccount => {
                 write!(f, "a wallet account cannot unlink its own wallet")
             }
-            AccountError::OtherIdentity => write!(f, "the key log is another identity's"),
+            AccountError::OtherIdentity => write!(f, "the key log belongs to another identity"),
             AccountError::NotADevice => write!(f, "not a device key of the account"),
-            AccountError::NeedsKitOrApproval => {
-                write!(
-                    f,
-                    "the recovery kit or another computer's approval is needed"
-                )
-            }
+            AccountError::NeedsKitOrApproval => write!(
+                f,
+                "the recovery kit or an approval from another computer is needed"
+            ),
             AccountError::NotManaged => write!(f, "not the email login's key"),
-            AccountError::NotRecovery => write!(f, "needs a recovery key"),
-            AccountError::BadEntry => write!(f, "the entry does more or less than the step"),
-            AccountError::OnlyThisDevice => write!(f, "turn off Only this device first"),
-            AccountError::Log(e) => write!(f, "key log: {e}"),
+            AccountError::NotRecovery => write!(f, "a recovery key is needed"),
+            AccountError::BadEntry => {
+                write!(f, "the entry does not do exactly what the step asks")
+            }
+            AccountError::OnlyThisDevice => write!(f, "turn off \"Only this device\" first"),
+            AccountError::Log(e) => write!(f, "{e}"),
         }
     }
 }
 
+// A key log refusal is shown as itself, so it is not also given as a source:
+// printing the chain of causes would say it twice.
 impl std::error::Error for AccountError {}

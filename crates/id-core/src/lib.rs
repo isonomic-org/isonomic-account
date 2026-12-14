@@ -52,6 +52,21 @@ impl fmt::Display for Error {
     }
 }
 
+impl Error {
+    /// A short name for the kind of error that never changes, for callers
+    /// that tell errors apart or send them over the wire. The words of
+    /// [`fmt::Display`] are for people and may be improved; this is not.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Error::BadSignature => "bad_signature",
+            Error::BadKey => "bad_key",
+            Error::Malformed(_) => "malformed",
+            Error::TooLarge => "too_large",
+            Error::Signer(_) => "signing_failed",
+        }
+    }
+}
+
 impl std::error::Error for Error {}
 
 /// A SHA-256 digest, always computed with a domain so that a digest made
