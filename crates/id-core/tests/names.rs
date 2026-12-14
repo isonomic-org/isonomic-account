@@ -21,6 +21,7 @@ const ALLOWED: &[(&str, &str)] = &[
     ("crates/id-keys/src/macos.rs", "\"isonomic-id\""),
     ("crates/id-keys/src/macos.rs", "\"isonomic-id:probe\""),
     ("crates/id-recovery/src/lib.rs", "\"isonomic-id/v1\""),
+    ("crates/id-recovery/tests/edge.rs", "b\"isonomic-id/v1\""),
     ("docs/spec.md", "\"isonomic-id/v1/\""),
     ("docs/spec.md", "`Isonomic ID binding v1`"),
     ("docs/spec.md", "`isonomic-id/v1`"),

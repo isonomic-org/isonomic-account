@@ -75,7 +75,8 @@ pub struct Phrase(Zeroizing<String>);
 
 impl Phrase {
     /// Reads what a person typed. Case and spacing do not matter; everything
-    /// else does.
+    /// else does. Only the letters a to z, in either case, are letters: a
+    /// look-alike character from elsewhere in Unicode is not on the list.
     pub fn parse(text: &str) -> Result<Self, PhraseError> {
         seed_of(text).map(|seed| Self::from_seed(&seed))
     }
@@ -137,7 +138,9 @@ fn seed_of(text: &str) -> Result<Zeroizing<[u8; 32]>, PhraseError> {
     let mut packed = Zeroizing::new([0u8; PACKED]);
     let (mut acc, mut bits, mut filled) = (0u32, 0usize, 0usize);
     for (position, typed) in text.split_whitespace().enumerate() {
-        let word = Zeroizing::new(typed.to_lowercase());
+        // Only A to Z fold to list letters. Unicode case folding would also
+        // read the kelvin sign as a `k`.
+        let word = Zeroizing::new(typed.to_ascii_lowercase());
         let index = list
             .binary_search(&word.as_str())
             .map_err(|_| PhraseError::NotAWord { position })?;
