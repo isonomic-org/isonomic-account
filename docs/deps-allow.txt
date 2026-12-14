@@ -38,7 +38,6 @@ id-testkit
 k256
 keccak
 libc
-once_cell
 pkcs8
 proc-macro2
 quote

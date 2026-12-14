@@ -1,5 +1,14 @@
 # Progress
 
+## 14 Dec 2026, tighter dependency features
+
+- Shared dependencies are built without their default features: only
+  `alloc`, `derive` and `ecdsa` are switched on where they are used.
+  `once_cell` leaves `Cargo.lock` and the allow-list.
+- The fuzz crate forbids `unsafe` as the workspace does.
+- Member crates take their licence from the workspace. No dependency was
+  unused and no behaviour changes.
+
 ## 14 Dec 2026, the managed key's entries made exact
 
 - `managed::admit_entry` takes the joining computer's device key and its

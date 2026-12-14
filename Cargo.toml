@@ -10,13 +10,13 @@ publish = false
 license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
-ciborium = "0.2"
-k256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
-ring = "0.17"
-serde = { version = "1", features = ["derive"] }
-serde_bytes = "0.11"
-sha3 = "0.10"
-zeroize = "1"
+ciborium = { version = "0.2", default-features = false }
+k256 = { version = "0.13", default-features = false, features = ["ecdsa"] }
+ring = { version = "0.17", default-features = false, features = ["alloc"] }
+serde = { version = "1", default-features = false, features = ["alloc", "derive"] }
+serde_bytes = { version = "0.11", default-features = false, features = ["alloc"] }
+sha3 = { version = "0.10", default-features = false }
+zeroize = { version = "1", default-features = false, features = ["alloc"] }
 
 id-check = { path = "crates/id-check" }
 id-core = { path = "crates/id-core" }

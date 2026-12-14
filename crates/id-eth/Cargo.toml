@@ -3,7 +3,7 @@ name = "id-eth"
 description = "The Ethereum key and address of an identity and their two-way binding. No chain calls."
 version.workspace = true
 edition.workspace = true
-license = "GPL-3.0-or-later"
+license.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 

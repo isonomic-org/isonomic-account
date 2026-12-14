@@ -3,7 +3,7 @@ name = "id-keys"
 description = "The key-store trait and its in-memory implementation. Private keys never leave a store."
 version.workspace = true
 edition.workspace = true
-license = "GPL-3.0-or-later"
+license.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 

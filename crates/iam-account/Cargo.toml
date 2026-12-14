@@ -3,7 +3,7 @@ name = "iam-account"
 description = "The Isonomic Account on a computer: local, email or wallet, its sign-in methods, devices and chain status."
 version.workspace = true
 edition.workspace = true
-license = "GPL-3.0-or-later"
+license.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 

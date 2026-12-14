@@ -71,3 +71,6 @@ name = "stream"
 path = "fuzz_targets/stream.rs"
 test = false
 doc = false
+
+[lints.rust]
+unsafe_code = "forbid"
