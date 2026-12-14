@@ -87,7 +87,11 @@ no pull request or issue is open in this repository.
   without `--ignored`, on any system; it is run by hand. Builds use
   `--locked`, so a manifest change needs its lockfile change, and every new
   package needs a reviewed line in `docs/deps-allow.txt`. Source and doc
-  files stay under 20 KB.
+  files stay under 20 KB. Next to the shared checks, `cargo deny` checks
+  advisories, licences, sources and the same allow-list (`deny.toml`); the
+  workspace builds on its `rust-version`; and the docs build with warnings
+  as errors. RUSTSEC-2026-0387 (crypto-bigint 0.5) is ignored until k256
+  and p256 move to 0.14.
 - **Mac key store.** Its keychain test is ignored by default; run it by hand
   on a Mac with `cargo test -p id-keys --test macos -- --ignored
   --nocapture`. The secure chip is used only by a signed app with a keychain
