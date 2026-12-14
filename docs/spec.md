@@ -4,6 +4,9 @@ What the Isonomic IAM crates promise. **Version 1 is frozen** as of 15 Nov 2026.
 `vectors/v1/vectors.txt` holds real key logs and grants as bytes, with the
 IDs and the decision they must produce; every later version must still
 decode and verify them to the same answers (`crates/id-check/tests/vectors.rs`).
+`vectors/crosscheck.py`, a second implementation that shares no code with
+the crates, checks every line under `vectors/` against this document
+(`crates/id-check/tests/crosscheck.rs`); a new vector needs a check there.
 A change to a format, the ID rule or the check function needs the label
 `needs-master`.
 

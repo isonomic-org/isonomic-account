@@ -38,9 +38,12 @@ cargo test --workspace
   contracts. Once frozen, a change to any of them gets the label
   `needs-master`.
 - Every source and doc file stays under 20 KB.
-- Cryptography comes from audited libraries. No primitive is written here.
+- Cryptography comes from audited libraries. No primitive is written here,
+  with one exception that no crate is built from: `vectors/crosscheck.py`
+  verifies the public test vectors a second time in plain Python, so that
+  the check shares nothing with those libraries.
 - Tests are hermetic. Anything that needs a Mac runs with one command, listed in
-  `docs/status.md`.
+  `docs/status.md`. The vectors' second check needs `python3` on the path.
 - The product is Isonomic IAM. The earlier name stays only in frozen wire
   values (prefixes, salts, the binding message, key-store labels and
   `vectors/`); `crates/id-core/tests/names.rs` holds the list.

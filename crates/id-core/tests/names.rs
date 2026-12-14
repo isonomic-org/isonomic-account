@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 
 /// Every place the earlier name may appear: the file, relative to the root,
 /// and the frozen text that carries it. Everything under `vectors/` is
-/// frozen as well and is not searched.
+/// frozen as well and is not searched; the script there that checks the
+/// vectors a second time spells the same frozen values.
 const ALLOWED: &[(&str, &str)] = &[
     ("crates/id-core/src/key.rs", "b\"isonomic-id/v1/\""),
     ("crates/id-eth/src/lib.rs", "Isonomic ID binding v1"),

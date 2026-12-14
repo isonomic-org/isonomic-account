@@ -1,5 +1,17 @@
 # Progress
 
+## 14 Dec 2026, the vectors checked by a second implementation
+
+- `vectors/crosscheck.py` reads every line of `vectors/v1`, `vectors/kit`
+  and `vectors/stream` with code that shares nothing with the crates: its
+  own CBOR reader, signature checks, key-log rules, grant chain, phrase and
+  key derivation and row chain, written from `docs/spec.md` with the Python
+  standard library. A line it does not know, a missing line or a new
+  directory fails it.
+- `crates/id-check/tests/crosscheck.rs` runs it in `cargo test`, has it
+  change every line in turn to show each change is caught, and needs
+  `python3` on the path. No vector and no crate changed.
+
 ## 14 Dec 2026, the managed key's entries made exact
 
 - `managed::admit_entry` takes the joining computer's device key and its

@@ -73,6 +73,9 @@ no pull request or issue is open in this repository.
 - **Frozen formats.** The ID rule, key log, grant format and check function
   change only with the `needs-master` label. Never edit
   `vectors/v1/vectors.txt` by hand; a new format version gets `vectors/v2/`.
+  Every line under `vectors/` is also checked by `vectors/crosscheck.py`, a
+  second implementation in plain Python; a new line or directory fails the
+  tests until that script checks it.
 - **Names.** CI fails if the older product name appears anywhere, history
   included. The product is Isonomic IAM; the name it had before stays only
   in frozen wire values, listed in `crates/id-core/tests/names.rs`, which
