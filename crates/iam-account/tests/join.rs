@@ -510,3 +510,134 @@ fn the_chain_line_reads_checking_paused_once_the_network_is_live() {
     let local = Account::local(account.id().clone());
     assert_eq!(local.chain_status_with(Network::Live, anchored, on), None);
 }
+
+#[test]
+fn signing_out_leaves_every_other_commitment_as_it_was() {
+    let mut a = email_account();
+    let own = a.log.state().keys.keys().next().cloned().expect("key");
+    let rec = Commitment::recovery(&a.kit.public_key());
+    let before = a.log.state().clone();
+    // Dropping the email login's key, or the recovery kit's, is more than
+    // signing out.
+    for next in [vec![rec], vec![managed(fp(&a.m1))], Vec::new()] {
+        assert_eq!(
+            sign_out_entry(&mut a.log, &own, next, 120, &a.rot, &[]),
+            Err(AccountError::BadEntry)
+        );
+    }
+    // So is committing a new key on the way out.
+    let extra = key(&a.store, "extra");
+    let next = vec![managed(fp(&a.m1)), rec, dev(&extra)];
+    assert_eq!(
+        sign_out_entry(&mut a.log, &own, next, 120, &a.rot, &[]),
+        Err(AccountError::BadEntry)
+    );
+    // The recovery kit is not this computer's rotation key.
+    let next = vec![managed(fp(&a.m1)), dev(&a.rot)];
+    assert_eq!(
+        sign_out_entry(&mut a.log, &own, next, 120, &a.kit, &[]),
+        Err(AccountError::BadEntry)
+    );
+    assert_eq!(a.log.state(), &before);
+}
+
+#[test]
+fn signing_out_keeps_the_other_computers_commitments() {
+    let mut a = email_account();
+    let (_, r2, j2) = joining(&a, "d2");
+    let m2 = key(&a.store, "m2");
+    let next = admission_next(a.log.state(), keys(&a.m1, &m2), fp(&r2));
+    admit_entry(&mut a.log, j2, keys(&a.m1, &m2), next, 120, &a.m1, &[]).expect("in");
+    let first = devices(&a.log)[0].key.clone();
+    // The first computer signs out and tries to take the second one's
+    // rotation key with it: refused.
+    let rec = Commitment::recovery(&a.kit.public_key());
+    let drops = vec![managed(fp(&m2)), rec];
+    assert_eq!(
+        sign_out_entry(&mut a.log, &first, drops, 130, &a.rot, &[]),
+        Err(AccountError::BadEntry)
+    );
+    let mut next = a.log.state().next.clone();
+    next.retain(|c| *c != dev(&a.rot));
+    let state = sign_out_entry(&mut a.log, &first, next, 130, &a.rot, &[]).expect("out");
+    assert!(state.next.contains(&dev(&r2)));
+    assert!(has_managed(state, &fp(&m2)));
+}
+
+#[test]
+fn a_fork_found_stays_shown_while_checking_is_paused() {
+    let account = signed_in(false);
+    let on = Reach {
+        only_this_device: true,
+    };
+    let fork = Some(AnchorStatus::Fork { at: 2 });
+    let status = account.chain_status_with(Network::Live, fork, on);
+    assert_eq!(status, Some(ChainStatus::ForkFound));
+    assert!(status.is_some_and(ChainStatus::is_alarming));
+    assert_eq!(
+        account.chain_status_with(Network::Live, None, on),
+        Some(ChainStatus::CheckingPaused)
+    );
+}
+
+#[test]
+fn managing_the_account_oneself_ends_the_email_way_in() {
+    let mut a = email_account();
+    let account = Account::local(a.log.id().clone())
+        .sign_in_with_email(email("ana@example.com"))
+        .expect("in")
+        .set_strict(true)
+        .expect("strict");
+
+    // Refused while the log still commits the managed key.
+    assert_eq!(
+        account.leave_managed(a.log.state(), &fp(&a.m1)),
+        Err(AccountError::StillManaged)
+    );
+    let kit2 = key(&a.store, "kit2");
+    let next = vec![dev(&a.rot), Commitment::recovery(&kit2.public_key())];
+    remove_managed_entry(&mut a.log, fp(&a.m1), next, 120, &a.kit, &[]).expect("out");
+
+    let other = signed_in(false);
+    assert_eq!(
+        other.leave_managed(a.log.state(), &fp(&a.m1)),
+        Err(AccountError::OtherIdentity)
+    );
+    let mine = account
+        .leave_managed(a.log.state(), &fp(&a.m1))
+        .expect("leave");
+    assert_eq!(mine.kind(), AccountKind::Email);
+    assert_eq!(mine.id(), account.id());
+    assert!(!mine.methods().managed_key);
+    assert_eq!(mine.methods().email, None);
+    assert!(!mine.strict());
+
+    // The email code no longer lets a computer in; the kit and an approval
+    // still do.
+    assert_eq!(mine.join_rule(), Ok(JoinRule::KitOrApproval));
+    assert_eq!(
+        mine.admit(JoinWay::EmailCode),
+        Err(AccountError::NeedsKitOrApproval)
+    );
+    assert!(mine.admit(JoinWay::RecoveryKit).is_ok());
+    assert!(mine.admit(JoinWay::Approval).is_ok());
+    // Email cannot bring it back, so the last computer saves the kit first.
+    assert_eq!(
+        mine.sign_out_guard(1, false),
+        Ok(iam_account::SignOutGuard::SaveKitFirst)
+    );
+    assert_eq!(
+        mine.sign_out_guard(1, true),
+        Ok(iam_account::SignOutGuard::Proceed)
+    );
+    // Nothing is left to leave, and no strict sign-in to set.
+    assert_eq!(
+        mine.leave_managed(a.log.state(), &fp(&a.m1)),
+        Err(AccountError::NotManaged)
+    );
+    assert_eq!(mine.set_strict(true), Err(AccountError::NotManaged));
+    assert_eq!(
+        Account::local(a.log.id().clone()).leave_managed(a.log.state(), &fp(&a.m1)),
+        Err(AccountError::NotSignedIn)
+    );
+}

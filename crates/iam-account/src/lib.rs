@@ -21,7 +21,8 @@
 //! account, it needs the recovery kit or an approval from a computer
 //! already in the account. The email login's key is one of the account's
 //! device keys, held in a secure enclave, so the recovery kit outranks it
-//! ([`KeyHolder`], [`managed`]). "Only this device" pauses the chain checks
+//! ([`KeyHolder`], [`managed`]) and can take it out
+//! ([`Account::leave_managed`]). "Only this device" pauses the chain checks
 //! and every call to the email login ([`Reach`]).
 //!
 //! It opens no connection: the engine reads the chain and talks to the
@@ -72,8 +73,10 @@ pub enum AccountError {
     /// The account asks for the recovery kit or an approval from one of its
     /// computers, not only the email code.
     NeedsKitOrApproval,
-    /// The key is not the email login's managed key.
+    /// The key is not the email login's managed key, or the account has none.
     NotManaged,
+    /// The key log still commits the email login's managed key.
+    StillManaged,
     /// The change needs a recovery key.
     NotRecovery,
     /// The entry does not do what the step says, and only that.
@@ -106,6 +109,9 @@ impl fmt::Display for AccountError {
                 )
             }
             AccountError::NotManaged => write!(f, "not the email login's key"),
+            AccountError::StillManaged => {
+                write!(f, "the key log still commits the email login's key")
+            }
             AccountError::NotRecovery => write!(f, "needs a recovery key"),
             AccountError::BadEntry => write!(f, "the entry does more or less than the step"),
             AccountError::OnlyThisDevice => write!(f, "turn off Only this device first"),

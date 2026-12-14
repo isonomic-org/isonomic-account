@@ -4,7 +4,7 @@
 //! The computers in an account, read from its key log, and signing out.
 
 use crate::AccountError;
-use id_core::log::{BindingCheck, Commitment, Entry, Log, Op, State};
+use id_core::log::{BindingCheck, Commitment, Entry, Log, Op, Role, State};
 use id_core::{from_cbor, PublicKey, Signer, Timestamp};
 use std::collections::BTreeMap;
 
@@ -73,9 +73,13 @@ pub fn new_computers(seen: &[Device], now: &[Device]) -> Vec<Device> {
 /// ([`crate::Step::SignOut`]), since it also tells the email login and the
 /// account's other computers.
 ///
-/// `next` is the account's commitments after the entry, without this
-/// computer's. The computer then goes back to a local identity of its own.
-/// Nothing changes if the entry is refused.
+/// `next` is the account's commitments after the entry: exactly the current
+/// ones without the signing rotation key's. Every other computer's
+/// commitment, the email login's managed key and the recovery commitments
+/// stay as they were, so signing out cannot lock anyone else out. A
+/// recovery key is not this computer's and is refused here. The computer
+/// then goes back to a local identity of its own. Nothing changes if the
+/// entry is refused.
 pub fn sign_out_entry<'a>(
     log: &'a mut Log,
     own_key: &PublicKey,
@@ -84,8 +88,29 @@ pub fn sign_out_entry<'a>(
     rotation_key: &dyn Signer,
     checks: &[&dyn BindingCheck],
 ) -> Result<&'a State, AccountError> {
-    if !log.state().keys.contains_key(own_key) {
+    let state = log.state();
+    if !state.keys.contains_key(own_key) {
         return Err(AccountError::NotADevice);
+    }
+    // A rotation key the log does not commit is the log's to refuse.
+    let signer = rotation_key.public_key().fingerprint();
+    let mut signer_roles = state.next.iter().filter(|c| c.key == signer);
+    if let Some(first) = signer_roles.next() {
+        if first.role != Role::Device || signer_roles.any(|c| c.role != Role::Device) {
+            return Err(AccountError::BadEntry);
+        }
+        let mut expected: Vec<Commitment> = state
+            .next
+            .iter()
+            .filter(|c| c.key != signer)
+            .copied()
+            .collect();
+        expected.sort();
+        let mut given = next.clone();
+        given.sort();
+        if given != expected {
+            return Err(AccountError::BadEntry);
+        }
     }
     let ops = vec![Op::RemoveKey(own_key.clone())];
     log.append(ops, next, at, rotation_key, checks)

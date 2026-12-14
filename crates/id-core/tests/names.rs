@@ -69,14 +69,45 @@ fn files(root: &Path, dir: &Path, out: &mut Vec<String>) {
     }
 }
 
-/// The earlier name, in either spelling, found in `line` (any case).
+/// The earlier name, in either spelling, found in `line` (any case). It
+/// has to end there: "identity" and the like after the product's first
+/// word are ordinary prose.
 fn has_earlier_name(line: &str) -> bool {
     let lower = line.to_lowercase();
     // Spelled in two parts so that a search of the sources finds only the
     // list above.
     let product = ["isonomic", " id"].concat();
     let slug = ["isonomic", "-id"].concat();
-    lower.contains(&product) || lower.contains(&slug)
+    [product, slug].iter().any(|name| {
+        lower.match_indices(name.as_str()).any(|(at, _)| {
+            !lower[at + name.len()..]
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_alphanumeric())
+        })
+    })
+}
+
+#[test]
+fn the_earlier_name_is_found_only_as_a_whole_name() {
+    let product = ["Isonomic", " ID"].concat();
+    let slug = ["isonomic", "-id"].concat();
+    for line in [
+        product.clone(),
+        format!("{product}."),
+        format!("the {slug}/v1/ prefix"),
+        format!("\"{slug}:\""),
+        format!("{slug}-core"),
+    ] {
+        assert!(has_earlier_name(&line), "{line}");
+    }
+    for line in [
+        ["an Isonomic", " identity"].concat(),
+        ["isonomic", "-identity"].concat(),
+        "Isonomic IAM".to_string(),
+    ] {
+        assert!(!has_earlier_name(&line), "{line}");
+    }
 }
 
 #[test]
