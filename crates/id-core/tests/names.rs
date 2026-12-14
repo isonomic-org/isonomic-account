@@ -69,14 +69,43 @@ fn files(root: &Path, dir: &Path, out: &mut Vec<String>) {
     }
 }
 
-/// The earlier name, in either spelling, found in `line` (any case).
+/// Whether `c` can be part of a word.
+fn is_word(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+/// Whether `needle` occurs in `haystack` as a whole word: not directly
+/// preceded or followed by a word character.
+fn contains_word(haystack: &str, needle: &str) -> bool {
+    haystack.match_indices(needle).any(|(i, m)| {
+        let before = haystack[..i].chars().next_back();
+        let after = haystack[i + m.len()..].chars().next();
+        !before.is_some_and(is_word) && !after.is_some_and(is_word)
+    })
+}
+
+/// The earlier name, in either spelling, found in `line` (any case), on word
+/// boundaries.
 fn has_earlier_name(line: &str) -> bool {
     let lower = line.to_lowercase();
     // Spelled in two parts so that a search of the sources finds only the
     // list above.
     let product = ["isonomic", " id"].concat();
     let slug = ["isonomic", "-id"].concat();
-    lower.contains(&product) || lower.contains(&slug)
+    contains_word(&lower, &product) || contains_word(&lower, &slug)
+}
+
+#[test]
+fn the_earlier_name_matches_on_word_boundaries() {
+    let product = ["Isonomic", " ID"].concat();
+    let slug = ["isonomic", "-id"].concat();
+    assert!(has_earlier_name(&format!("see {product} here")));
+    assert!(has_earlier_name(&format!("{product}.")));
+    assert!(has_earlier_name(&format!("crate {slug}-core")));
+    assert!(!has_earlier_name("Isonomic identity"));
+    assert!(!has_earlier_name("isonomic idle"));
+    assert!(!has_earlier_name("isonomic-identity"));
+    assert!(!has_earlier_name("nonisonomic id"));
 }
 
 #[test]
